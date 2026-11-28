@@ -136,7 +136,8 @@ reply worked first time, which matters at about 9 minutes per attempt under TCG.
 ## Verified end to end under QEMU
 
 `tests/qemu_draw.py`, 2026-11-28: QEMU 8.2 TCG (no KVM), 4 vCPUs, `-cpu max`, 2 GiB,
-real Qwen3-0.6B Q8_0, on the final kernel. **7/7 checks pass.**
+real Qwen3-0.6B Q8_0. **7/7 checks pass**, both on the first `/draw` kernel and
+again on the text-UI kernel that runs the program with `DOTS`.
 
 | Check | Result |
 |---|---|
@@ -147,18 +148,19 @@ real Qwen3-0.6B Q8_0, on the final kernel. **7/7 checks pass.**
 | The program drawn on VGA vs the Linux extraction; ESC returns | identical (`REPEAT 6 [FD 10 RT 60]`); pass |
 | Question after `/draw`: "What is the capital of France? Answer in one word." vs Linux | identical: `59604` ("Paris") |
 
-Prefill took 393 s for 77 tokens (0.20 tokens/s) and decoding took 130 s for 18
-tokens, so one `/draw` took about 9 minutes under emulation. The COM1 transcript
-is `docs/draw-serial.txt`. Screenshots:
+Prefill took 393 s for 77 tokens (0.20 tokens/s), and decoding took 130 s for 18
+tokens, so one `/draw` took about 9 minutes under emulation. The `DOTS` run took
+442 s and 151 s, because the CPUs were also busy with other work. The COM1
+transcript is `docs/draw-serial.txt`. Screenshots (the `DOTS` run):
 
 | The drawing (VGA) | After ESC |
 |---|---|
 | ![/draw a hexagon on VGA](screenshots/vm-13-draw.png) | ![the program and the prompt after ESC](screenshots/vm-14-draw-after.png) |
 
-The hexagon's top edge is clipped. The turtle starts in the middle of the 24-row
-screen facing up, and the model's side of 10 cells takes it past the top. Cells
-off the screen are not drawn (SPEC §7–8). Text cells are about twice as tall as
-they are wide, so the figure also looks stretched (SPEC §7).
+With `DOTS` the side of 10 is 10 dots: 10 columns across, or 5 rows up. The
+hexagon keeps its proportions and fits on the screen. In the first run, without
+`DOTS`, the same program drew a stretched outline of `*` cells whose top edge
+ran off the 24-row screen.
 
 ## Limits
 
