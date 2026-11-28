@@ -109,6 +109,7 @@ int     canvas_round(int32_t fixed);               /* 16.16 -> nearest cell */
 uint32_t turtle_move(glyph_vm *vm, int32_t dist, uint32_t avail);
 uint32_t turtle_goto(glyph_vm *vm, int x, int y, uint32_t avail);   /* SETXY, HOME */
 void     canvas_put(glyph_vm *vm, int x, int y, char ch, uint8_t attr);
+void     turtle_home_xy(const glyph_vm *vm, int *x, int *y);
 uint32_t canvas_text(glyph_vm *vm, int x, int y, const char *s, int n);
 uint32_t canvas_line(glyph_vm *vm, int x1, int y1, int x2, int y2, uint32_t avail);
 uint32_t canvas_rect(glyph_vm *vm, int x, int y, int w, int h, uint32_t avail);

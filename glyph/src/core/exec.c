@@ -427,12 +427,15 @@ int exec_entry(glyph_vm *vm, int unit, glyph_diag *d)
             vm->heading = ((in->op == OP_SETH ? 0 : vm->heading) + t + 360) % 360;
             break;
         }
-        case OP_HOME:
+        case OP_HOME: {
+            int hx, hy;
             CHARGE(1);
-            cost = turtle_goto(vm, vm->w / 2, vm->h / 2, AVAIL());
+            turtle_home_xy(vm, &hx, &hy);
+            cost = turtle_goto(vm, hx, hy, AVAIL());
             CHARGE(cost);
             vm->heading = 0;
             break;
+        }
         case OP_SETXY:
             CHARGE(1);
             TRY(pop_ints(vm, in, 2, a, -GLYPH_MAX_COORD, GLYPH_MAX_COORD, d));

@@ -18,7 +18,7 @@
 /* ---- reserved words ---------------------------------------------------------- */
 enum { W_CMD = 1, W_DECL, W_END, W_REPEAT, W_WHILE, W_IF, W_IFELSE, W_STOP, W_OUTPUT,
        W_LOCAL, W_REPORTER };
-enum { D_SCREEN = 1, D_PANEL, D_LABEL, D_BUTTON, D_FIELD, D_TO, D_ON, D_ARRAY };
+enum { D_SCREEN = 1, D_PANEL, D_LABEL, D_BUTTON, D_FIELD, D_TO, D_ON, D_ARRAY, D_DOTS };
 
 typedef struct kw {
     const char *word;
@@ -71,6 +71,7 @@ static const kw keywords[] = {
     { "LABEL", W_DECL, D_LABEL, 0 },      { "BUTTON", W_DECL, D_BUTTON, 0 },
     { "FIELD", W_DECL, D_FIELD, 0 },      { "TO", W_DECL, D_TO, 0 },
     { "ON", W_DECL, D_ON, 0 },            { "ARRAY", W_DECL, D_ARRAY, 0 },
+    { "DOTS", W_DECL, D_DOTS, 0 },
     { "END", W_END, 0, 0 },
 };
 #define N_KEYWORDS ((int)(sizeof keywords / sizeof keywords[0]))
@@ -791,6 +792,9 @@ static int parse_decl(glyph_vm *vm, const kw *k, glyph_diag *d)
         vm->w = (uint8_t)w; vm->h = (uint8_t)h; vm->screen_set = 1;
         return GLYPH_OK;
     }
+    case D_DOTS:                       /* no inputs; may be repeated (/draw prepends it) */
+        vm->dots = 1;
+        return GLYPH_OK;
     case D_PANEL:
         TRY(new_comp(vm, GLYPH_COMP_PANEL, "PANEL", line, col, d, &c));
         TRY(parse_xy(vm, d, "PANEL", c));

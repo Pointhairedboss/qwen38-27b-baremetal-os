@@ -69,6 +69,10 @@ block and shade characters (SPEC §8.1):
 The program needs nothing extra for this look, and string literals may use
 Unicode characters such as `═ ♥ ░▒▓█`.
 
+With `DOTS`, the turtle draws in half-cell dots (`▀ ▄ █`). Each cell holds two
+near-square dots, so circles stay round and lines are smooth, still in plain
+text mode (SPEC §7.1). `/draw` runs the model's drawings this way.
+
 ## Screenshots
 
 These are real `glyph run` sessions on the Linux host: an 80×25 xterm with the VGA
@@ -120,6 +124,8 @@ memory, centred on a shaded desktop:
 | UI demo in QEMU, keys sent as PS/2 scancodes | The kernel's program menu (ESC from an app) |
 | ![The adder: 12 + 30 = 42](docs/screenshots/vm-06-adder.png) | ![The adder after typing letters](docs/screenshots/vm-07-adder-letters.png) |
 | `examples/adder.glyph`: two fields, 12 + 30 = 42 | Letters give a message, not an error (`NUMBERP`) |
+| ![Recursive tree drawn in half-cell dots](docs/screenshots/vm-09-tree-dots.png) | ![Spiral of rings drawn in half-cell dots](docs/screenshots/vm-15-spiral-dots.png) |
+| `examples/tree.glyph` with `DOTS`: recursion, half-cell dots | `examples/spiral.glyph` with `DOTS`: the rings stay round |
 
 ### Inside the Qwen inference kernel
 
@@ -264,12 +270,12 @@ make check-all       # everything except fuzz
 |---|---|
 | `examples/turing.glyph` | **A Turing machine in Glyph.** Table-driven, with buttons for the 2-, 3- and 4-state busy beavers, Step and Run (107 steps, 13 ones for BB-4). |
 | `examples/rule110.glyph` | Rule 110, the Turing-complete cellular automaton, for 24 generations |
-| `examples/tree.glyph` | Classic LOGO recursion: a binary tree, `fib 20`, `12!` |
+| `examples/tree.glyph` | Classic LOGO recursion: a binary tree in `DOTS`, `fib 20`, `12!` |
 | `examples/demo.glyph` | **The interactive UI demo.** A counter, a name field with live greeting, Lock/Unlock (ENABLE/DISABLE) and a turtle emblem redrawn by procedures on each Spin. |
 | `examples/adder.glyph` | Two input fields added with `NUMBER`, checked with `NUMBERP` |
 | `examples/counter.glyph` | Buttons, a bound label and state |
 | `examples/form.glyph` | Two fields, a submit button and a status label |
-| `examples/spiral.glyph` | Pure LOGO: procedures, nested REPEAT |
+| `examples/spiral.glyph` | Pure LOGO: procedures, nested REPEAT, drawn in `DOTS` |
 | `examples/drawing.glyph` | TEXT, LINE, RECT, BOX (box-drawing lines) and colours |
 | `examples/hello.glyph` | Minimal program |
 

@@ -20,7 +20,7 @@ from bootLogo and UCBLogo are marked **(deviation)** and recorded in
 A program is loaded in three steps, then becomes interactive:
 
 1. **Load.** Lex, parse and compile the whole program to bytecode. Declarations
-   (`SCREEN`, `PANEL`, `LABEL`, `BUTTON`, `FIELD`, `ARRAY`, `TO`, `ON`) are
+   (`SCREEN`, `DOTS`, `PANEL`, `LABEL`, `BUTTON`, `FIELD`, `ARRAY`, `TO`, `ON`) are
    processed here. Load either succeeds or fails with one diagnostic, and nothing
    runs.
 2. **Start.** The top-level statements (the *main* sequence) run once, in order.
@@ -97,6 +97,7 @@ hold integers only. A name cannot be both an array and a variable.
 ```
 program   := { decl | stmt }
 decl      := "SCREEN" INT INT
+           | "DOTS"
            | "PANEL"  id INT INT INT INT STRING
            | "LABEL"  id INT INT ( INT | STRING | VAR )
            | "BUTTON" id INT INT STRING action
@@ -175,6 +176,7 @@ Calls nest at most 64 deep. Recursion is the normal way to write LOGO.
 | `SETHEADING h` / `SETH h` | Face `h` degrees (0 = north, clockwise). |
 | `CLEARSCREEN` / `CS` | `CLEAR`, then home with heading 0 and pen down. |
 | `SETCOLOR n` | Foreground colour 0–15; background unchanged. |
+| `DOTS` | Declaration, top level, no inputs, may be repeated: the turtle draws in half-cell dots (§7.1). |
 
 **Geometry.** One turtle step is one cell. Position is kept in 16.16 fixed point,
 clamped to ±4096 cells. Directions come from an integer sine table (one entry per
@@ -183,7 +185,29 @@ the pen is down, it plots the nearest cell (`floor(p + 0.5)`) with `*` in the
 current colour, then moves one unit. `SETXY` and `HOME` plot the Bresenham line
 from the current cell up to, but not including, the target cell. Neither command
 plots the final position, matching bootLogo's draw-then-advance loop. Text cells
-are about twice as tall as they are wide, so figures look vertically stretched.
+are about twice as tall as they are wide, so figures look vertically stretched;
+`DOTS` (§7.1) fixes that.
+
+### 7.1 DOTS: the turtle in half-cell dots
+
+With `DOTS` declared, each cell holds two dots, a top one and a bottom one. They
+are drawn with the half blocks `▀ ▄` and the full block `█` in the pen colour,
+so the turtle's grid is *w* × 2*h* dots. Text cells are about twice as tall as
+they are wide, so a dot is about square, and turtle figures keep their
+proportions: a circle stays round.
+
+- **Turtle units are dots.** This covers `FD`, `BK`, `SETXY`, `HOME` (home is
+  (*w*/2, *h*)), `XCOR` and `YCOR`. Everything else (`TEXT`, `LINE`, `BOX`,
+  `RECT` and components) stays in cells.
+- **The empty half of a dotted cell shows the current background colour** (the
+  second input of `COLOR`). Inside a panel it takes the panel's colour, as other
+  drawings do.
+- **Two dots of different colours share a cell** as its foreground and
+  background colour. A VGA background is one of colours 0–7, so when both dots
+  are bright (8–15), the bottom one is shown dimmed.
+- **A dot replaces** any text or line in its cell.
+
+`/draw` runs the model's program with `DOTS` (docs/DRAW.md).
 
 ## 8. Drawing, layout, state and events
 

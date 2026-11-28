@@ -23,6 +23,7 @@
  */
 #include "glyph.h"
 #include "glyph_backend.h"
+#include "glyph_internal.h"          /* component types, for the window shadow */
 
 extern void vga_clear(uint8_t attr);
 extern void console_write(const void *buf, uint64_t len);
@@ -58,15 +59,27 @@ static void bm_idle(void *user)
     __asm__ volatile("pause");
 }
 
+/* Cast a shadow on the desktop only when the app is a window: a PANEL that
+ * covers the whole screen. Frameless apps (drawings) get none. */
+static int app_is_window(int w, int h)
+{
+    int i;
+    for (i = 0; i < g_glyph_vm.n_comps; i++) {
+        const glyph_comp *c = &g_glyph_vm.comps[i];
+        if (c->type == GLYPH_COMP_PANEL && c->x == 0 && c->y == 0 && c->w == w && c->h == h) return 1;
+    }
+    return 0;
+}
+
 static void bm_begin(void *user, int w, int h)
 {
     bm_state *s = (bm_state *)user;
-    int x, y, ox = (VGA_COLS - w) / 2, oy = (VGA_ROWS - 1 - h) / 2;
+    int x, y, ox = (VGA_COLS - w) / 2, oy = (VGA_ROWS - 1 - h) / 2, window = app_is_window(w, h);
     if (ox != s->ox || oy != s->oy) {          /* first frame (or a new size): paint the desktop */
         for (y = 0; y < VGA_ROWS - 1; y++)
             for (x = 0; x < VGA_COLS; x++) {
-                int shadow = (y == oy + h && x >= ox + 2 && x < ox + w + 2) ||
-                             (x >= ox + w && x < ox + w + 2 && y > oy && y <= oy + h);
+                int shadow = window && ((y == oy + h && x >= ox + 2 && x < ox + w + 2) ||
+                                        (x >= ox + w && x < ox + w + 2 && y > oy && y <= oy + h));
                 VGA_TEXT[y * VGA_COLS + x] = shadow ? GLYPH_CELL(' ', GLYPH_ATTR_SHADOW) : DESKTOP;
             }
         s->ox = ox;

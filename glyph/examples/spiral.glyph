@@ -1,6 +1,9 @@
 ; spiral.glyph — pure LOGO: procedures, nested REPEAT and turning.
+; DOTS: the turtle draws half-cell dots (▀ ▄ █), about square, so the rings
+; stay round.
 SCREEN 60 24
-TO side FD 3 RT 30 END
+DOTS
+TO side FD 5 RT 30 END
 TO ring REPEAT 12 side END
 TO wheel REPEAT 6 [ring RT 60]
 END

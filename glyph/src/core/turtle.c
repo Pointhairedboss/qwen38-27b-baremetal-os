@@ -52,10 +52,66 @@ void canvas_reset(glyph_vm *vm)
     vm->attr = GLYPH_ATTR_DEFAULT;
 }
 
+/* ---- DOTS: the turtle on a grid of half-cell dots ------------------------------ *
+ * With DOTS each cell holds two dots, top and bottom, drawn with the CP437
+ * half blocks ▀ ▄ and the full block █ in the pen colour. A dot is about as
+ * wide as it is tall, so turtle figures keep their proportions. An empty half
+ * shows the current background colour (COLOR's second input). Two dots of
+ * different colours share a cell as foreground and background colour (a VGA
+ * background is one of colours 0-7, so a bright colour there is dimmed). Text
+ * and lines under a dot are replaced. */
+#define CH_UPPER 0xDF   /* ▀ */
+#define CH_LOWER 0xDC   /* ▄ */
+#define CH_FULL  0xDB   /* █ */
+
+static void dot_put(glyph_vm *vm, int x, int dy)
+{
+    glyph_cell *c;
+    int y = dy / 2, bottom = dy & 1, top_c, bot_c, bg, fg;
+    int pen = vm->attr & 0x0F, base = (vm->attr >> 4) & 7;    /* an empty half is the background */
+    unsigned char ch, out;
+    uint8_t attr;
+    if (x < 0 || dy < 0 || x >= vm->w || y >= vm->h) return;
+    c = &vm->canvas[y * GLYPH_MAX_W + x];
+    ch = GLYPH_CELL_CH(*c);
+    bg = (GLYPH_CELL_ATTR(*c) >> 4) & 7;
+    fg = GLYPH_CELL_ATTR(*c) & 0x0F;
+    if (ch == CH_UPPER) { top_c = fg; bot_c = bg; }
+    else if (ch == CH_LOWER) { top_c = bg; bot_c = fg; }
+    else if (ch == CH_FULL) { top_c = bot_c = fg; }
+    else { top_c = bot_c = base; }                 /* blank, text or a line: start empty */
+    if (bottom) bot_c = pen; else top_c = pen;
+    if (top_c == bot_c) {
+        out = top_c == base ? ' ' : CH_FULL;
+        attr = (uint8_t)(base << 4 | top_c);
+    } else if (bot_c == base) { out = CH_UPPER; attr = (uint8_t)(base << 4 | top_c); }
+    else if (top_c == base) { out = CH_LOWER; attr = (uint8_t)(base << 4 | bot_c); }
+    else if (bot_c <= 7) { out = CH_UPPER; attr = (uint8_t)(bot_c << 4 | top_c); }    /* two dot colours */
+    else if (top_c <= 7) { out = CH_LOWER; attr = (uint8_t)(top_c << 4 | bot_c); }
+    else { out = CH_UPPER; attr = (uint8_t)((bot_c & 7) << 4 | top_c); }
+    *c = GLYPH_CELL(out, attr);
+}
+
+/* One turtle mark: '*' in a cell, or a dot with DOTS. */
+static void turtle_plot(glyph_vm *vm, int x, int y)
+{
+    if (vm->dots) dot_put(vm, x, y);
+    else canvas_put(vm, x, y, '*', vm->attr);
+}
+
+/* Home: the middle of the screen, in turtle units (cells, or dots). */
+void turtle_home_xy(const glyph_vm *vm, int *x, int *y)
+{
+    *x = vm->w / 2;
+    *y = vm->dots ? vm->h : vm->h / 2;
+}
+
 void turtle_home(glyph_vm *vm)
 {
-    vm->tx = (int32_t)(vm->w / 2) * 65536;
-    vm->ty = (int32_t)(vm->h / 2) * 65536;
+    int x, y;
+    turtle_home_xy(vm, &x, &y);
+    vm->tx = (int32_t)x * 65536;
+    vm->ty = (int32_t)y * 65536;
     vm->heading = 0;
     vm->pen = 1;
 }
@@ -77,7 +133,7 @@ uint32_t turtle_move(glyph_vm *vm, int32_t dist, uint32_t avail)
     if (steps > avail) return steps;
     if (dist < 0) { dx = -dx; dy = -dy; }
     for (i = 0; i < steps; i++) {
-        if (vm->pen) canvas_put(vm, canvas_round(vm->tx), canvas_round(vm->ty), '*', vm->attr);
+        if (vm->pen) turtle_plot(vm, canvas_round(vm->tx), canvas_round(vm->ty));
         vm->tx = clamp_pos(vm->tx + dx);
         vm->ty = clamp_pos(vm->ty + dy);
     }
@@ -86,7 +142,7 @@ uint32_t turtle_move(glyph_vm *vm, int32_t dist, uint32_t avail)
 
 static int iabs(int v) { return v < 0 ? -v : v; }
 
-/* SETXY/HOME: move to cell (x, y). With the pen down, plot the Bresenham
+/* SETXY/HOME: move to (x, y) in turtle units. With the pen down, plot the Bresenham
  * line from the current cell up to, but not including, the target cell
  * (the same draw-then-advance rule as FD). Cost: cells plotted. */
 uint32_t turtle_goto(glyph_vm *vm, int x, int y, uint32_t avail)
@@ -98,7 +154,7 @@ uint32_t turtle_goto(glyph_vm *vm, int x, int y, uint32_t avail)
     if (cost > avail) return cost;
     while (vm->pen && (x0 != x || y0 != y)) {
         int e2 = 2 * err;
-        canvas_put(vm, x0, y0, '*', vm->attr);
+        turtle_plot(vm, x0, y0);
         if (e2 >= dy) { err += dy; x0 += sx; }
         if (e2 <= dx) { err += dx; y0 += sy; }
     }

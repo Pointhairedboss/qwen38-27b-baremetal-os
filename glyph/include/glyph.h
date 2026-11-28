@@ -206,6 +206,7 @@ typedef struct glyph_parse {  /* compiler state, load time only */
 typedef struct glyph_vm {
     uint8_t     phase;               /* GLYPH_PHASE_* */
     uint8_t     w, h, screen_set;
+    uint8_t     dots;                /* DOTS: the turtle draws half-cell dots */
     /* program (built by glyph_load) */
     glyph_insn  code[GLYPH_MAX_CODE];
     uint16_t    n_code;
@@ -226,7 +227,7 @@ typedef struct glyph_vm {
     /* canvas and turtle */
     glyph_cell  canvas[GLYPH_MAX_W * GLYPH_MAX_H];
     glyph_cell  row[GLYPH_MAX_W];    /* render scratch */
-    int32_t     tx, ty;              /* 16.16 fixed point, cells */
+    int32_t     tx, ty;              /* 16.16 fixed point, cells (dots with DOTS) */
     int32_t     heading;             /* degrees, 0..359, clockwise from north */
     uint8_t     pen, attr;
     /* execution */
@@ -315,7 +316,7 @@ int         glyph_focus(const glyph_vm *vm);                       /* -1 if none
 
 const char *glyph_sym_name(const glyph_vm *vm, int sym);           /* "" if invalid */
 
-/* Turtle position in whole cells (rounded) and heading in degrees. */
+/* Turtle position in whole cells, or dots with DOTS (rounded), and heading in degrees. */
 void glyph_turtle(const glyph_vm *vm, int *x, int *y, int *heading, int *pen);
 /* Canvas cell (before components are composited); 0 if out of range. */
 glyph_cell glyph_canvas_cell(const glyph_vm *vm, int x, int y);

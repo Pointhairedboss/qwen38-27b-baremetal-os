@@ -4,6 +4,7 @@
 ;   glyph run examples/tree.glyph
 
 SCREEN 64 22
+DOTS                      ; the turtle draws half-cell dots: y runs 0..43
 
 TO tree :len :depth
   IF :depth = 0 [STOP]
@@ -23,9 +24,9 @@ TO fact :n
   OUTPUT :n * fact :n - 1
 END
 
-PU SETXY 32 21 PD
+PU SETXY 32 43 PD
 COLOR 10 0
-tree 7 6
+tree 12 7
 COLOR 14 0
 TEXT 0 0 WORD "fib 20 = " fib 20
 TEXT 0 1 WORD "12!    = " fact 12

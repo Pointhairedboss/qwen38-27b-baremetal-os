@@ -253,6 +253,23 @@ that looks like a number *is* a number. Glyph keeps strings and integers apart
 `NUMBERP` is UCBLogo's name for the test. `NUM` was taken by a label in the
 corpus, so the converter is `NUMBER`. `examples/adder.glyph` is the use case.
 
+<a id="d36"></a>**D36 — `DOTS`: the turtle in half-cell dots, opt-in.** Text cells
+are about 2:1, so cell-based turtle figures looked stretched and coarse; the
+`/draw` hexagon was the example.
+- `DOTS` gives the turtle a *w* × 2*h* grid of near-square dots, drawn with the
+  CP437 half blocks.
+- It is still pure text mode: on VGA and in a UTF-8 terminal it is just
+  characters and colours.
+- It is a declaration, not a mode switch at run time. One coordinate system per
+  program keeps `XCOR`/`YCOR`/`SETXY` unambiguous. It changes only the turtle,
+  so the UI layout stays in cells.
+- It may be repeated, so `/draw` can prepend it to whatever the model wrote.
+- The empty half of a cell is the current background colour, not a
+  remembered per-cell value. That keeps the encoding deterministic, and keeps
+  dots visible in transcripts (`▀▄█`, never a coloured space).
+- Existing programs are unchanged. `examples/spiral.glyph` and
+  `examples/tree.glyph` now use it.
+
 ## Deviations from bootLogo semantics
 
 Reference: `nanochess/bootLogo` at `e3ce458a6d4eb0c0f41e3fc0f1239e09864b9df0`
@@ -297,14 +314,14 @@ and is clipped to 80 × 24, because text cells are much coarser than CGA pixels.
   inference kernel, real Qwen3-0.6B answers stay token-identical to Linux before
   and after a Glyph session (BACKEND.md §5). Not yet done: the fork's
   `verify_os.py` suite (needs KVM), P510 hardware, and Phase 4.
-- Text cells are about 2:1 tall, so turtle figures look stretched. There is no
-  aspect correction.
+- Text cells are about 2:1 tall, so cell-based turtle figures look stretched;
+  `DOTS` (D36) gives near-square dots.
 - Values are integers and short strings. There are no lists, no floating point,
   no `RANDOM` (determinism would need a seeded generator) and no `PRINT`
   console; output goes through `TEXT` and `LABEL`. Strings are opaque: no
   character access; `NUMBER` converts digits.
-- The turtle still draws whole cells with `*`. A half-block (`▀▄█`) turtle with
-  near-square dots is the planned next step of the text-UI work.
+- Without `DOTS` the turtle draws whole cells with `*`, which look stretched.
+  With `DOTS`, two bright colours in one cell show the bottom one dimmed.
 - Line joins cover horizontal and vertical lines. Diagonals stay `\ /`.
 - No timers or animation; everything is input-driven.
 - No scrolling, multi-line text fields or lists of items.

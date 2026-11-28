@@ -20,7 +20,9 @@ asm-llm>
 
 The model's reply streams to the screen as it decodes, like any answer. Glyph
 then pulls the program out of the reply, checks it, and runs it under the step
-budget. ESC returns to the chat.
+budget. It runs with `DOTS` (SPEC §7.1), so the turtle draws in near-square
+half-cell dots: figures keep their proportions and are drawn smoothly, not in
+stretched `*` cells. ESC returns to the chat.
 
 ## How it works
 
@@ -37,7 +39,7 @@ budget. ESC returns to the chat.
         code error  → prompt = tools/draw_repair.txt with {REQUEST} {PROGRAM}
                       {ERROR}="line L: message"; back to 2 (at most 2 repairs)
         no program  → stop (greedy decoding would repeat the same reply)
-   4. glyph_bm_run(program)                        VGA + PS/2/COM1 until ESC
+   4. glyph_bm_run("DOTS\n" + program)              VGA + PS/2/COM1 until ESC
 ```
 
 **The kernel side** is `glyph_generate` in `02-baremetal-os/kernel.asm` (about 30

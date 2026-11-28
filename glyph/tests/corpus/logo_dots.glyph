@@ -1,0 +1,17 @@
+; logo_dots.glyph — the DOTS turtle: half-cell dots (▀ ▄ █), two colours in
+; one cell, a circle that stays round, and dots inside a panel.
+SCREEN 40 12
+DOTS
+PANEL p 0 0 40 12 "Dots"
+COLOR 14 0
+PU SETXY 8 12 PD
+REPEAT 36 [FD 1 RT 10]
+COLOR 12 0
+PU SETXY 24 18 PD
+REPEAT 6 [FD 4 RT 60]
+COLOR 11 0
+PU SETXY 30 4 SETH 90 PD FD 6
+COLOR 10 0
+PU SETXY 30 5 PD FD 6
+SET x XCOR
+SET y YCOR

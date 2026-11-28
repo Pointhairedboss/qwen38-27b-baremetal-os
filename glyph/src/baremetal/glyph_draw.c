@@ -4,6 +4,7 @@
 static char g_prompt[GLYPH_DRAW_PROMPT];
 static char g_reply[GLYPH_DRAW_REPLY];
 static char g_program[GLYPH_DRAW_REPLY + 2];   /* glyph_extract: reply length + 2 */
+static char g_run[GLYPH_DRAW_REPLY + 8];       /* "DOTS\n" + the program */
 static char g_error[sizeof(((glyph_diag *)0)->msg) + 24];
 
 static int slen(const char *s) { int n = 0; while (s[n]) n++; return n; }
@@ -100,8 +101,15 @@ int glyph_draw(const glyph_draw_ops *ops, glyph_vm *scratch, const char *request
         plen = 0;
         e = glyph_extract(scratch, g_reply, (size_t)rlen, g_program, sizeof g_program, &plen, &d);
         if (e == GLYPH_OK) {
+            /* Run it with DOTS: the turtle draws half-cell dots, so the model's
+             * figures keep their proportions (and FD 10 fits on the screen). */
+            size_t i;
+            const char *dots = "DOTS\n";
+            for (i = 0; dots[i]; i++) g_run[i] = dots[i];
+            for (i = 0; i < plen; i++) g_run[5 + i] = g_program[i];
+            g_run[5 + plen] = 0;
             ops->out(ops->user, "[draw] drawing it (ESC returns)\n");
-            e = ops->run(ops->user, g_program, plen);
+            e = ops->run(ops->user, g_run, plen + 5);
             /* after the run, so it is on the screen when the drawing closes */
             ops->out(ops->user, "[draw] program:\n");
             ops->out(ops->user, g_program);

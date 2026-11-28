@@ -417,6 +417,52 @@ TEST(drawing_line_joins)
     CHECK(cell_is(4, 4, "─"));
 }
 
+TEST(turtle_dots)
+{
+    int x, y, h, p;
+    /* home is the middle in dots: (w/2, h) on a w x 2h grid */
+    CHECK_CODE(run("SCREEN 20 10 DOTS"), GLYPH_OK);
+    turtle(&x, &y, &h, &p);
+    CHECK_EQ(x, 10);
+    CHECK_EQ(y, 10);
+    /* FD 4 north from dot y 10: dots 10, 9, 8, 7 (draw-then-advance) ->
+     * cell 5 top, cell 4 bottom + top, cell 3 bottom */
+    CHECK_CODE(run("SCREEN 20 10 DOTS FD 4"), GLYPH_OK);
+    CHECK(cell_is(10, 5, "▀") && cell_is(10, 4, "█") && cell_is(10, 3, "▄"));
+    CHECK(cell_is(10, 2, " ") && cell_is(10, 6, " "));
+    turtle(&x, &y, &h, &p);
+    CHECK_EQ(y, 6);
+    CHECK_EQ(GLYPH_CELL_ATTR(glyph_canvas_cell(&vm, 10, 4)), 0x07);   /* pen grey on black */
+    /* horizontal: one dot per column */
+    CHECK_CODE(run("SCREEN 20 10 DOTS RT 90 FD 3"), GLYPH_OK);
+    CHECK(cell_is(10, 5, "▀") && cell_is(11, 5, "▀") && cell_is(12, 5, "▀") && cell_is(13, 5, " "));
+    /* two colours in one cell: top yellow, bottom red */
+    CHECK_CODE(run("SCREEN 20 10 DOTS PU SETXY 2 2 PD COLOR 14 0 SETXY 2 2 FD 1 "
+                   "PU SETXY 2 3 PD COLOR 4 0 FD 1"), GLYPH_OK);
+    CHECK(cell_is(2, 1, "▀"));
+    CHECK_EQ(GLYPH_CELL_ATTR(glyph_canvas_cell(&vm, 2, 1)), 0x4E);   /* yellow over red */
+    /* a dot over text replaces it; the background colour is COLOR's second input */
+    CHECK_CODE(run("SCREEN 20 10 DOTS TEXT 0 0 \"ab\" COLOR 15 1 PU SETXY 0 1 PD FD 1"), GLYPH_OK);
+    CHECK(cell_is(0, 0, "▄") && cell_is(1, 0, "b"));
+    CHECK_EQ(GLYPH_CELL_ATTR(glyph_canvas_cell(&vm, 0, 0)), 0x1F);
+    /* HOME, SETXY, XCOR/YCOR are in dots */
+    CHECK_CODE(run("SCREEN 20 10 DOTS PU SETXY 3 17 SET a XCOR SET b YCOR HOME SET c YCOR"), GLYPH_OK);
+    CHECK_EQ(sint("a"), 3);
+    CHECK_EQ(sint("b"), 17);
+    CHECK_EQ(sint("c"), 10);
+    /* off-screen dots are clipped; DOTS may be repeated; without DOTS, '*' as before */
+    CHECK_CODE(run("SCREEN 20 10 DOTS DOTS PU SETXY 0 0 PD BK 5 SETXY 30 30"), GLYPH_OK);
+    CHECK_CODE(run("SCREEN 20 10 FD 2"), GLYPH_OK);
+    CHECK(cell_is(10, 5, "*") && cell_is(10, 4, "*"));
+    CHECK_CODE(load("DOTS 3"), GLYPH_E_SYNTAX);                  /* no inputs */
+    CHECK_CODE(load("TO f DOTS END"), GLYPH_E_TOPLEVEL);
+    /* inside a panel, empty halves take the panel colour and the dots stay */
+    CHECK_CODE(run("SCREEN 20 10 DOTS PANEL p 0 0 20 10 \"P\" FD 1"), GLYPH_OK);
+    render();
+    CHECK_EQ((unsigned char)grid[5][10], 0xDF);                  /* ▀ */
+    CHECK_EQ(gattr[5][10], 0x17);                                 /* grey dot on the panel's blue */
+}
+
 TEST(number_reporters)
 {
     CHECK_CODE(run("SET a NUMBER \" -42 \" SET b NUMBER 7 SET c NUMBER \"+30\" "
@@ -1111,7 +1157,7 @@ TEST(draw_loop)
     CHECK_EQ(fm.n_gen, 1);
     CHECK_EQ(fm.n_run, 1);
     CHECK(strcmp(fm.prompts[0], "Draw a square.") == 0);              /* request trimmed */
-    CHECK(strcmp(fm.ran, "REPEAT 4 [FD 6 RT 90]\n") == 0);
+    CHECK(strcmp(fm.ran, "DOTS\nREPEAT 4 [FD 6 RT 90]\n") == 0);          /* run in dots */
     CHECK(strstr(fm.log, "[draw] drawing it (ESC returns)\n[draw] program:\nREPEAT 4 [FD 6 RT 90]\n[draw] done\n") != 0);
     /* a code error goes back to the model with the diagnostic */
     CHECK_CODE(draw("a square", "REPEAT 4 TIMES [FD 6 RT 90]", "REPEAT 4 [FD 6 RT 90]", 0), GLYPH_OK);
@@ -1171,7 +1217,7 @@ TEST(draw_loop)
         memset(huge, ' ', sizeof huge - 1);
         memcpy(huge, "FD 2\n", 5);
         CHECK_CODE(draw("a line", huge, 0, 0), GLYPH_OK);
-        CHECK(strcmp(fm.ran, "FD 2\n") == 0);
+        CHECK(strcmp(fm.ran, "DOTS\nFD 2\n") == 0);
     }
 }
 
@@ -1198,6 +1244,7 @@ int main(void)
     RUN(drawing_text_line);
     RUN(drawing_rect_box_clear);
     RUN(drawing_line_joins);
+    RUN(turtle_dots);
     RUN(number_reporters);
     RUN(layout_components);
     RUN(layout_title_truncation_and_clipping);

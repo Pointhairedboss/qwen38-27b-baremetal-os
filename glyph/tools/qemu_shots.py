@@ -92,6 +92,12 @@ with tempfile.TemporaryDirectory() as tmp:
     vm.shot("vm-08-drawing")
     vm.close()
 
+for app, name in (("tree", "vm-09-tree-dots"), ("spiral", "vm-15-spiral-dots")):
+    with tempfile.TemporaryDirectory() as tmp:
+        vm = VM(f"app={app}", tmp)
+        vm.shot(name)
+        vm.close()
+
 with tempfile.TemporaryDirectory() as tmp:
     vm = VM("app=demo", tmp)
     vm.keys("tab", "ret", "ret", "ret", "tab", "tab", "shift-a", "d", "a", "ret",

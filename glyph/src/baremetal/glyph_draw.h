@@ -12,7 +12,9 @@
  *     {ERROR} as "line L: message") and generate again, at most
  *     GLYPH_DRAW_RETRIES more times. A reply with no program at all is not
  *     retried: decoding is greedy, so the same prompt gives the same reply.
- *  4. Run the program (ops->run); it executes under the step budget.
+ *  4. Run the program (ops->run) with DOTS prepended, so turtle figures are
+ *     drawn in half-cell dots and keep their proportions. It executes under
+ *     the step budget. The program is printed as the model wrote it.
  */
 #ifndef GLYPH_DRAW_H
 #define GLYPH_DRAW_H
