@@ -2,7 +2,7 @@
 """Measure how often the model writes a working Glyph program for /draw or /app.
 
   python3 -I glyph/tools/draw_eval.py [--app] [--primer FILE] [--repair FILE]
-          [--model M] [--tokens N] [--retries R] [REQUEST ...]
+          [--model M] [--tokens N] [--retries R] [--save DIR] [REQUEST ...]
   (run from the repository root after `make` and `make -C glyph`)
 
 /draw (default): a program "works" if it loads, starts and draws something.
@@ -35,7 +35,7 @@ APP_REQUESTS = ["a counter", "a tip calculator", "an app that adds two numbers",
                 "a quiz with one question"]
 
 
-MAX_TOKENS = 64          # GLYPH_DRAW_MAX_TOKENS
+MAX_TOKENS = 128         # GLYPH_DRAW_MAX_TOKENS
 APP_MAX_TOKENS = 192     # GLYPH_APP_MAX_TOKENS
 RETRIES = 2              # GLYPH_DRAW_RETRIES
 
@@ -138,6 +138,7 @@ def main():
     ap.add_argument("--tokens", type=int)
     ap.add_argument("--retries", type=int, default=RETRIES)
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--save", metavar="DIR", help="write each request's last program to DIR/NN.glyph")
     ap.add_argument("requests", nargs="*")
     a = ap.parse_args()
     kind = "app" if a.app else "draw"
@@ -148,8 +149,10 @@ def main():
     repair = open(a.repair).read() if os.path.exists(a.repair) else None
     reqs = a.requests or (APP_REQUESTS if a.app else DEFAULT_REQUESTS)
     ok = first = 0
+    if a.save:
+        os.makedirs(a.save, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
-        for req in reqs:
+        for num, req in enumerate(reqs, 1):
             prompt = fill(primer, REQUEST=req)
             tries = 0
             while True:
@@ -173,6 +176,9 @@ def main():
                 ink, used, good = 0, [], False
             ok += good
             first += good and tries == 0
+            if a.save:
+                with open(os.path.join(a.save, f"{num:02d}.glyph"), "w") as f:
+                    f.write(f"; {req} ({'works' if good else 'fails: ' + (err or 'draws nothing')})\n" + prog)
             flat = " | ".join(prog.strip().splitlines()) if prog.strip() else "-"
             if a.app:
                 flat = flat[:150] + ("…" if len(flat) > 150 else "")

@@ -220,6 +220,20 @@ static const char *hint(char *buf, size_t cap, const char *a, const char *b, con
     return buf;
 }
 
+/* Conversions models borrow from other languages, and what Glyph does. */
+static const char *foreign_hint(const char *w)
+{
+    static const char *const text[] = { "STRING", "STR", "TOSTRING", 0 };
+    static const char *const num[] = { "INT", "INTEGER", "FLOAT", "NUM", "VAL", "VALUE",
+                                       "PARSEINT", "TONUMBER", 0 };
+    int i;
+    for (i = 0; text[i]; i++)
+        if (g_streq(w, text[i])) return "; text needs no conversion, use the value as it is, e.g. :a";
+    for (i = 0; num[i]; i++)
+        if (g_streq(w, num[i])) return "; NUMBER makes a number from text, e.g. NUMBER :a";
+    return 0;
+}
+
 static int check_name(glyph_vm *vm, glyph_diag *d)
 {
     char m[96];
@@ -405,8 +419,14 @@ static int parse_primary(glyph_vm *vm, const char *who, glyph_diag *d)
         }
         if (k) return not_enough(vm, d, who);
         s = sym_find(vm, LX->text);
+        if (s >= 0 && !(vm->syms[s].flags & GLYPH_SYM_PROCDECL) && (vm->syms[s].flags & GLYPH_SYM_ASSIGNED)) {
+            char m[96];                             /* SET n n + 1: the variable without its colon */
+            return err_at_tok(vm, d, GLYPH_E_UNKNOWN,
+                              hint(m, sizeof m, "unknown procedure ", LX->text, "; to read the variable write :",
+                                   LX->text, 0), 0, 0);
+        }
         if (s < 0 || !(vm->syms[s].flags & GLYPH_SYM_PROCDECL))
-            return err_at_tok(vm, d, GLYPH_E_UNKNOWN, "unknown procedure ", LX->text, 0);
+            return err_at_tok(vm, d, GLYPH_E_UNKNOWN, "unknown procedure ", LX->text, foreign_hint(LX->text));
         NEXT();
         TRY(parse_call_args(vm, s, d));
         EMIT(OP_CALLV, s, line, col);
@@ -544,6 +564,16 @@ static int parse_if(glyph_vm *vm, int depth, int is_ifelse, int line, int col, g
 static int parse_call(glyph_vm *vm, int line, int col, glyph_diag *d)
 {
     int s = sym_find(vm, LX->text);
+    if (s >= 0 && !(vm->syms[s].flags & GLYPH_SYM_PROCDECL) && (vm->syms[s].flags & GLYPH_SYM_ASSIGNED)) {
+        char m[96];                                 /* count = count + 1 */
+        glyph_buf g;
+        glyph_buf_init(&g, m, sizeof m);
+        glyph_buf_str(&g, "unknown command "); glyph_buf_str(&g, LX->text);
+        glyph_buf_str(&g, "; to change a variable use SET, e.g. SET ");
+        glyph_buf_str(&g, LX->text); glyph_buf_str(&g, " :"); glyph_buf_str(&g, LX->text);
+        glyph_buf_str(&g, " + 1");
+        return err_at_tok(vm, d, GLYPH_E_UNKNOWN, m, 0, 0);
+    }
     if (s < 0 || !(vm->syms[s].flags & GLYPH_SYM_PROCDECL))
         return err_at_tok(vm, d, GLYPH_E_UNKNOWN, "unknown command ", LX->text, 0);
     NEXT();
@@ -681,9 +711,24 @@ static int parse_size(glyph_vm *vm, glyph_diag *d, int lo, int hi, int16_t *out)
     return GLYPH_OK;
 }
 
+/* An action name (BUTTON/FIELD ... action, ON action) that is a reserved
+ * word: models pick the verb (ADD, CLEAR), and on a plain "rename it" they
+ * rename the button's caption instead, so say which name and where. */
+static int check_action(glyph_vm *vm, glyph_diag *d)
+{
+    char m[128];
+    if (LX->type == TOK_WORD && is_reserved(LX->text))
+        return err_at_tok(vm, d, GLYPH_E_SYNTAX,
+                          hint(m, sizeof m, "action name ", LX->text,
+                               " is a reserved word; rename the action here and in its ON, e.g. ",
+                               LX->text, "1"), 0, 0);
+    return GLYPH_OK;
+}
+
 static int parse_action_ref(glyph_vm *vm, glyph_diag *d, const char *who, glyph_comp *c)
 {
     int s;
+    TRY(check_action(vm, d));
     TRY(expect_name(vm, d, who, &s));
     vm->syms[s].flags |= GLYPH_SYM_ACTIONREF;
     c->action = (uint16_t)s;
@@ -768,6 +813,7 @@ static int parse_on(glyph_vm *vm, int line, int col, glyph_diag *d)
 {
     int s, jmp, unit;
     uint8_t main_max = PS->max_loop;
+    TRY(check_action(vm, d));
     TRY(expect_name(vm, d, "ON", &s));
     if (vm->syms[s].flags & GLYPH_SYM_HANDLER)
         return err_at_tok(vm, d, GLYPH_E_REDEFINE, "handler for ", LX->text, " is already defined");
@@ -844,6 +890,12 @@ static int parse_decl(glyph_vm *vm, const kw *k, glyph_diag *d)
                               tok_desc(LX->type), 0);
         }
         NEXT();
+        /* "LABEL r 2 4 :a :b", "LABEL r 2 4 :n * 2": neither token can start
+         * a statement, so this only gives a better message than "expected a
+         * command" */
+        if ((LX->type == TOK_VAR || LX->type == TOK_OP) && LX->tline == line)
+            return err_at_tok(vm, d, GLYPH_E_SYNTAX,
+                              "a LABEL shows one value, text or one :variable; compute the rest in ON with SET", 0, 0);
         return GLYPH_OK;
     case D_BUTTON:
         TRY(new_comp(vm, GLYPH_COMP_BUTTON, "BUTTON", line, col, d, &c));
@@ -863,6 +915,17 @@ static int parse_decl(glyph_vm *vm, const kw *k, glyph_diag *d)
         TRY(parse_xy(vm, d, "FIELD", c));
         TRY(parse_size(vm, d, 1, GLYPH_MAX_STR_LEN, &width));
         c->w = (int16_t)(width + 2); c->h = 1;
+        /* FIELD id x y width action | FIELD id x y width "hint" [action]:
+         * the hint shows (dimmed) while the field is empty; after a hint the
+         * action is optional, and a name that follows is the action. */
+        if (LX->type == TOK_STR) {
+            TRY(expect_str(vm, d, "FIELD", &c->text, &c->text_len));
+            NEXT();
+            if (LX->type != TOK_WORD || is_reserved(LX->text)) {
+                c->action = GLYPH_NO_ACTION;
+                return GLYPH_OK;
+            }
+        }
         return parse_action_ref(vm, d, "FIELD", c);
     }
     case D_ARRAY: {
@@ -967,8 +1030,8 @@ static int link_program(glyph_vm *vm, glyph_diag *d)
         if (c->type == GLYPH_COMP_LABEL && c->bind_kind == K_VAR && !(vm->syms[c->bind].flags & GLYPH_SYM_ASSIGNED))
             link_report(&le, GLYPH_E_UNDEFINED, c->line, c->col, "variable ", vm->syms[c->bind].name,
                         hint(m, sizeof m, " is never SET; add SET ", vm->syms[c->bind].name, " 0 at the top", 0, 0));
-        if ((c->type == GLYPH_COMP_BUTTON || c->type == GLYPH_COMP_FIELD) &&
-            !(vm->syms[c->action].flags & GLYPH_SYM_HANDLER))
+        /* a button needs a handler; a field's ENTER may do nothing */
+        if (c->type == GLYPH_COMP_BUTTON && !(vm->syms[c->action].flags & GLYPH_SYM_HANDLER))
             link_report(&le, GLYPH_E_UNDEFINED, c->line, c->col, "no ON handler for action ", vm->syms[c->action].name,
                         hint(m, sizeof m, "; add ON ", vm->syms[c->action].name, " [ ... ]", 0, 0));
     }
@@ -1007,6 +1070,33 @@ static void prescan(glyph_vm *vm, const char *src, uint32_t len)
     }
 }
 
+/* A declaration with a missing or misplaced part ("BUTTON expects a number
+ * literal, found a string", "size expects ...") gets its form appended:
+ * "...; write BUTTON id x y "text" action". Other errors are left alone. */
+static int decl_form(glyph_diag *d, const kw *k, int e)
+{
+    static const struct { uint8_t op; const char *form; } forms[] = {
+        { D_SCREEN, "SCREEN w h" },                 { D_PANEL, "PANEL id x y w h \"title\"" },
+        { D_LABEL, "LABEL id x y :var" },           { D_BUTTON, "BUTTON id x y \"text\" action" },
+        { D_FIELD, "FIELD id x y width \"hint\"" },
+    };
+    size_t i, j, m = g_strlen(d->msg);
+    glyph_buf g;
+    if (e != GLYPH_E_SYNTAX) return e;
+    for (i = 0; i + 9 <= m; i++) {                  /* "<who> expects ..." */
+        for (j = 0; j < 9 && d->msg[i + j] == " expects "[j]; j++) {}
+        if (j == 9) break;
+    }
+    if (i + 9 > m) return e;
+    for (i = 0; i < sizeof forms / sizeof forms[0]; i++) {
+        if (forms[i].op != k->op) continue;
+        glyph_buf_init(&g, d->msg + m, sizeof d->msg - m);
+        glyph_buf_str(&g, "; write ");
+        glyph_buf_str(&g, forms[i].form);
+    }
+    return e;
+}
+
 int parse_program(glyph_vm *vm, glyph_diag *d)
 {
     const char *src = LX->src;
@@ -1019,8 +1109,10 @@ int parse_program(glyph_vm *vm, glyph_diag *d)
     NEXT();
     while (LX->type != TOK_EOF) {
         const kw *k = (LX->type == TOK_WORD) ? lookup_kw(LX->text) : 0;
-        if (k && k->kind == W_DECL) TRY(parse_decl(vm, k, d));
-        else TRY(parse_stmt(vm, 0, d));
+        if (k && k->kind == W_DECL) {
+            int e = parse_decl(vm, k, d);
+            if (e) return decl_form(d, k, e);
+        } else TRY(parse_stmt(vm, 0, d));
     }
     EMIT(OP_RET, 0, LX->tline, LX->tcol);
     vm->units[0].nlocals = PS->max_loop;

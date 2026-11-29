@@ -156,7 +156,8 @@ int glyph_start(glyph_vm *vm, glyph_result *r)
 static int fire(glyph_vm *vm, int sym, glyph_result *r)
 {
     int e;
-    if (!(vm->syms[sym].flags & GLYPH_SYM_HANDLER)) return finish(vm, r, GLYPH_IGNORED);
+    if (sym < 0 || sym >= vm->n_syms || !(vm->syms[sym].flags & GLYPH_SYM_HANDLER))
+        return finish(vm, r, GLYPH_IGNORED);           /* no action, or no handler for it */
     r->action = sym;
     e = exec_entry(vm, vm->syms[sym].handler_unit, &r->diag);
     r->steps = vm->steps;
@@ -440,6 +441,11 @@ static void draw_comp_row(glyph_vm *vm, int ci, int y)
         else row_edge(vm, x, CH_RHALF, (uint8_t)(face >> 4));
         x++;
         row_text(vm, x, buf, n, face);
+        if (n == 0 && !focused && c->text_len > 0) {    /* the hint, dimmed, while empty */
+            int h = c->text_len < width ? c->text_len : width;
+            row_text(vm, x, &vm->strpool[c->text], h, GLYPH_ATTR_FIELD_OFF);
+            for (i = h; i < width; i++) row_put(vm, x + i, CH_DOT, face);
+        } else
         for (i = n; i < width; i++)
             row_put(vm, x + i, (focused && i == n) ? '_' : CH_DOT, (focused && i == n) ? GLYPH_ATTR_CURSOR : face);
         x += width;

@@ -101,7 +101,7 @@ decl      := "SCREEN" INT INT
            | "PANEL"  id INT INT INT INT STRING
            | "LABEL"  id INT INT ( INT | STRING | VAR )
            | "BUTTON" id INT INT STRING action
-           | "FIELD"  id INT INT INT action
+           | "FIELD"  id INT INT INT ( action | STRING [ action ] )
            | "ARRAY"  name INT
            | "TO" name { VAR } { stmt } "END"
            | "ON" action body
@@ -239,8 +239,8 @@ VGA palette: 0 black, 1 blue, 2 green, 3 cyan, 4 red, 5 magenta, 6 brown, 7 ligh
 | `PANEL id x y w h "title"` | A framed area with the title at (x+2, y). Its interior takes the panel colour; drawings inside it stay visible. A top-level panel is a window: double frame `╔═╗` and a drop shadow. A panel inside another panel is a group: single frame `┌─┐`, no shadow. |
 | `LABEL id x y value` | Text. A `:var` value shows that global's current value at every render. |
 | `BUTTON id x y "caption" action` | Activating it fires `action`. |
-| `FIELD id x y width action` | One-line text input (width 1–63). Its text is the global string variable `id`. ENTER fires `action`. |
-| `ON action body` | Handler for a named action, at most one per action. Every action named by a control must have one (`E_UNDEFINED`). |
+| `FIELD id x y width action` or `FIELD id x y width "hint" [action]` | One-line text input (width 1–63). Its text is the global string variable `id`. ENTER fires `action`. The optional hint shows, dimmed, while the field is empty and not focused. After a hint the action is optional: a word that follows the hint and is not a reserved word is the action (a reserved word starts the next statement). A field's action needs no `ON` handler: ENTER then does nothing. (A button's action does need one.) |
+| `ON action body` | Handler for a named action, at most one per action. Every action named by a BUTTON must have one (`E_UNDEFINED`); a FIELD's action may have none. |
 
 Component origins must lie on the screen (`E_RANGE`); the rest is clipped.
 Components are drawn over the canvas in declaration order. Control state shows in

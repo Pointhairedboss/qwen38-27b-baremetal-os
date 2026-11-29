@@ -1,0 +1,31 @@
+glyph 0.2
+load: ok code=19 names=9 components=7 state=3 arrays=0 procs=0 handlers=1
+main: ok steps=1 changed=TIP focus=BILL
+@ frame
+ 0|╔ Tip ═══════════════════════════╗
+ 1|║                                ║
+ 2|║ Bill:  ►_·········◄            ║
+ 3|║                                ║
+ 4|║ Tip %: ▐percent···▌            ║
+ 5|║                                ║
+ 6|║ Tip:   0                       ║
+ 7|╚════════════════════════════════╝
+@ type "80" -> ok changed=BILL focus=BILL
+@ key ENTER -> ignored focus=BILL
+@ key TAB -> ok focus=PCT
+@ type "15" -> ok changed=PCT focus=PCT
+@ key ENTER -> ok action=CALC steps=2 changed=TIP focus=PCT
+@ frame
+ 0|╔ Tip ═══════════════════════════╗
+ 1|║                                ║
+ 2|║ Bill:  ▐80········▌            ║
+ 3|║                                ║
+ 4|║ Tip %: ►15_·······◄            ║
+ 5|║                                ║
+ 6|║ Tip:   12                      ║
+ 7|╚════════════════════════════════╝
+@ state
+  TIP = 12
+  BILL = "80"
+  PCT = "15"
+end

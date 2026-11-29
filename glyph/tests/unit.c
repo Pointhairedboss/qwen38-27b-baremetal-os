@@ -654,6 +654,82 @@ TEST(fields)
     CHECK_CODE(glyph_key(&vm, 7, &res), GLYPH_IGNORED);
 }
 
+TEST(field_hint_and_optional_action)
+{
+    /* FIELD id x y width "hint" [action]: the hint shows dimmed while empty */
+    CHECK_CODE(run("SCREEN 30 4 FIELD amt 0 0 10 \"Amount\" FIELD tip 0 2 10 \"Tip %\" calc "
+                   "SET r 0 ON calc SET r (NUMBER :amt) * (NUMBER :tip) / 100"), GLYPH_OK);
+    CHECK(row_is(0, 0, "►_·········◄"));                       /* focused: cursor, no hint */
+    CHECK(row_is(2, 0, "▐Tip %·····▌"));                      /* empty, not focused: hint */
+    CHECK_EQ(gattr[2][1], GLYPH_ATTR_FIELD_OFF);
+    CHECK_EQ(gattr[2][6], GLYPH_ATTR_FIELD);
+    glyph_key(&vm, '8', &res); glyph_key(&vm, '0', &res);
+    CHECK_CODE(glyph_key(&vm, GLYPH_KEY_LF, &res), GLYPH_IGNORED);   /* no action: ENTER does nothing */
+    CHECK(row_is(0, 0, "►80_·······◄"));
+    glyph_key(&vm, GLYPH_KEY_TAB, &res);
+    CHECK(row_is(0, 0, "▐80········▌"));                       /* typed text replaces the hint */
+    glyph_key(&vm, '1', &res); glyph_key(&vm, '5', &res);
+    CHECK_CODE(glyph_key(&vm, GLYPH_KEY_LF, &res), GLYPH_OK);        /* calc */
+    CHECK_EQ(sint("r"), 12);
+    /* a field action needs no handler (ENTER is ignored); a button's still does */
+    CHECK_CODE(run("FIELD a 0 0 5 go"), GLYPH_OK);
+    CHECK_CODE(glyph_key(&vm, GLYPH_KEY_LF, &res), GLYPH_IGNORED);
+    CHECK_CODE(load("BUTTON b 0 0 \"x\" go"), GLYPH_E_UNDEFINED);
+    CHECK(strstr(diag.msg, "add ON GO") != 0);
+    /* without a hint the action is required; a reserved word after a hint ends the FIELD */
+    CHECK_CODE(load("FIELD a 0 0 5"), GLYPH_E_SYNTAX);
+    CHECK_CODE(run("FIELD a 0 0 5 \"x\" LABEL l 0 1 \"y\""), GLYPH_OK);
+    CHECK_EQ(glyph_comp_count(&vm), 2);
+    CHECK_CODE(load("FIELD a 0 0 5 \"x\" ADD"), GLYPH_E_SYNTAX);    /* ADD n: a statement, not an action */
+    /* a reserved action name says which name to change */
+    CHECK_CODE(load("BUTTON b 0 0 \"Add\" add ON add SET x 1"), GLYPH_E_SYNTAX);
+    CHECK(strcmp(diag.msg, "action name ADD is a reserved word; rename the action here and in its ON, e.g. ADD1") == 0);
+    CHECK_CODE(load("ON clear SET x 0"), GLYPH_E_SYNTAX);
+    CHECK(strstr(diag.msg, "action name CLEAR is a reserved word") != 0);
+    CHECK_CODE(load("SET add 1"), GLYPH_E_SYNTAX);                   /* other names: the general message */
+    CHECK(strstr(diag.msg, "'ADD' is a reserved word and cannot be a name") != 0);
+    /* decimals and borrowed conversions get a hint at what Glyph does instead */
+    CHECK_CODE(load("SET f :c * 1.8 + 32"), GLYPH_E_CHAR);
+    CHECK(strstr(diag.msg, "whole numbers; scale instead, e.g. :c * 9 / 5") != 0);
+    CHECK_EQ(diag.col, 13);                                          /* at the "." */
+    CHECK_CODE(load("SET a \"x\" SET n (STRING :a)"), GLYPH_E_UNKNOWN);
+    CHECK(strcmp(diag.msg, "unknown procedure STRING; text needs no conversion, use the value as it is, e.g. :a") == 0);
+    CHECK_CODE(load("SET a \"1\" SET n int :a"), GLYPH_E_UNKNOWN);
+    CHECK(strstr(diag.msg, "INT; NUMBER makes a number from text") != 0);
+    CHECK_CODE(load("SET score 0 ON go SET score score + 1 BUTTON b 0 0 \"+\" go"), GLYPH_E_UNKNOWN);
+    CHECK(strcmp(diag.msg, "unknown procedure SCORE; to read the variable write :SCORE") == 0);
+    CHECK_CODE(load("FIELD a 0 0 4 go ON go SET n a"), GLYPH_E_UNKNOWN);            /* a field too */
+    CHECK(strstr(diag.msg, "write :A") != 0);
+    CHECK_CODE(load("SET count 0 ON go [count = count + 1] BUTTON b 0 0 \"+\" go"), GLYPH_E_UNKNOWN);
+    CHECK(strcmp(diag.msg, "unknown command COUNT; to change a variable use SET, e.g. SET COUNT :COUNT + 1") == 0);
+    /* a declaration missing a part gets its form */
+    CHECK_CODE(load("BUTTON b1 10 \"Team 1\" go"), GLYPH_E_SYNTAX);
+    CHECK(strcmp(diag.msg, "BUTTON expects a number literal, found a string; write BUTTON id x y \"text\" action") == 0);
+    CHECK_CODE(load("LABEL out"), GLYPH_E_SYNTAX);
+    CHECK(strstr(diag.msg, "found end of program; write LABEL id x y :var") != 0);
+    CHECK_CODE(load("PANEL w 0 0 30 \"Hi\""), GLYPH_E_SYNTAX);
+    CHECK(strstr(diag.msg, "; write PANEL id x y w h \"title\"") != 0);
+    CHECK_CODE(load("BUTTON add 0 0 \"x\" go"), GLYPH_E_SYNTAX);                  /* not a shape error */
+    CHECK(strstr(diag.msg, "; write") == 0);
+    /* a LABEL shows one value */
+    CHECK_CODE(load("SET yes 0 SET no 0\nLABEL out 12 4 :yes :no"), GLYPH_E_SYNTAX);
+    CHECK(strcmp(diag.msg, "a LABEL shows one value, text or one :variable; compute the rest in ON with SET") == 0);
+    CHECK_EQ(diag.col, 21);
+    CHECK_CODE(load("SET n 0\nLABEL r 2 4 :n * 2"), GLYPH_E_SYNTAX);
+    CHECK(strstr(diag.msg, "a LABEL shows one value") != 0);
+    CHECK_CODE(load("SET n 0 LABEL r 2 4 :n\n:n"), GLYPH_E_SYNTAX);                  /* next line: the usual error */
+    CHECK(strstr(diag.msg, "a LABEL shows") == 0);
+    /* # comments */
+    CHECK_CODE(load("FD 1  # forward"), GLYPH_E_CHAR);
+    CHECK(strcmp(diag.msg, "comments start with ; in Glyph, not #") == 0);
+    CHECK_CODE(load("SET n frob 1"), GLYPH_E_UNKNOWN);
+    CHECK(strcmp(diag.msg, "unknown procedure FROB") == 0);
+    /* a long hint is cut to the field width */
+    CHECK_CODE(run("FIELD a 0 0 3 \"Something long\" SET z 0 FIELD b 0 1 3 go"), GLYPH_OK);
+    glyph_key(&vm, GLYPH_KEY_TAB, &res);
+    CHECK(row_is(0, 0, "▐Som▌"));
+}
+
 TEST(field_holding_number)
 {
     CHECK_CODE(run("FIELD f 0 0 6 go ON go PU SET f 42"), GLYPH_OK);
@@ -996,6 +1072,19 @@ TEST(extract_model_output)
     /* Markdown fence with a language tag, prose after */
     CHECK_CODE(extract("Here is the program:\n```logo\nREPEAT 5 [FD 8 RT 144]\n```\nThis draws a star.\n"), GLYPH_OK);
     CHECK(strcmp(xbuf, "REPEAT 5 [FD 8 RT 144]\n") == 0);
+    /* several fenced blocks: the one with the most code (Qwen3-1.7B's repair
+     * replies quote the faulty line, then give the program) */
+    CHECK_CODE(extract("The `BUTTON` line is wrong:\n```plaintext\nFD 1\n```\nCorrected:\n```\nPD\nFD 2\nRT 90\n```\n"),
+               GLYPH_OK);
+    CHECK(strcmp(xbuf, "PD\nFD 2\nRT 90\n") == 0);
+    CHECK_CODE(extract("Before:\n```\nFD 1\n```\nAfter:\n```\nFD 2\n```\nOk.\n"), GLYPH_OK);   /* tie: later */
+    CHECK(strcmp(xbuf, "FD 2\n") == 0);
+    CHECK_CODE(extract("Here:\n```\nPD\nFD 3\nRT 90\nFD"), GLYPH_E_SYNTAX);    /* open fence: to the end */
+    CHECK(strcmp(xbuf, "PD\nFD 3\nRT 90\nFD\n") == 0);
+    CHECK_CODE(extract("FD 4\nRT 90\n```\n```\n"), GLYPH_OK);                  /* empty block: all text */
+    CHECK(strcmp(xbuf, "FD 4\nRT 90\n") == 0);
+    CHECK_CODE(extract("SCREEN 9 3\nThe output:\n```\n+--+\n```\n"), GLYPH_OK);  /* no code in it */
+    CHECK(strcmp(xbuf, "SCREEN 9 3\n") == 0);
     /* numbered and bulleted lists */
     CHECK_CODE(extract("Sure! Here you go.\n1. PENDOWN\n2) FD 3\n- RT 90\n* FD 2\n"), GLYPH_OK);
     CHECK(strcmp(xbuf, "PENDOWN\nFD 3\nRT 90\nFD 2\n") == 0);
@@ -1253,7 +1342,8 @@ TEST(app_loop)
     fm.replies[1] = fm.replies[2] = fm.replies[3] = "FIELD a 0 0 5 sum\nON sum SET x 1\n";
     CHECK_CODE(glyph_draw(&ops, &draw_vm, "an adder"), GLYPH_OK);
     CHECK_EQ(fm.n_gen, 2);
-    CHECK(strstr(fm.prompts[1], "'ADD' is a reserved word") != 0);
+    CHECK(strstr(fm.prompts[1], "line 1: action name ADD is a reserved word; rename the action here "
+                                "and in its ON, e.g. ADD1") != 0);
     /* a prefix longer than the limit is refused */
     ops.prefix = "DOTS DOTS DOTS DOTS DOTS\n";
     CHECK_CODE(glyph_draw(&ops, &draw_vm, "x"), GLYPH_E_ARG);
@@ -1292,6 +1382,7 @@ int main(void)
     RUN(state_limits);
     RUN(focus_and_buttons);
     RUN(fields);
+    RUN(field_hint_and_optional_action);
     RUN(field_holding_number);
     RUN(clicks_and_disable);
     RUN(focus_none);

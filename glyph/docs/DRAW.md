@@ -32,7 +32,7 @@ stretched `*` cells. ESC returns to the chat.
    ▼
  glyph_draw (glyph_draw.c, portable, tested on the host with a fake model)
    1. prompt = tools/draw_primer.txt with {REQUEST}
-   2. reply  = glyph_generate(prompt, 64)          kernel.asm: one fresh turn, as /bench
+   2. reply  = glyph_generate(prompt, 128)         kernel.asm: one fresh turn, as /bench
                glyph_model_text(n, buf, cap)       glyph_model.asm: token ids → bytes
    3. glyph_extract(reply)                         src/core/extract.c
         ok          → 4
@@ -45,7 +45,7 @@ stretched `*` cells. ESC returns to the chat.
 **The kernel side** is `glyph_generate` in `02-baremetal-os/kernel.asm` (about 30
 lines) and one store in `run_inference` that records the number of generated
 tokens. `glyph_generate` does what `/bench` does: it saves the options, sets
-one fresh greedy turn (no thinking, the chat template, 64 tokens), calls the unchanged
+one fresh greedy turn (no thinking, the chat template, 128 tokens), calls the unchanged
 `run_inference`, and restores the options. The turn starts at position 0 of the
 KV cache, so the chat starts afresh afterwards, as after `/bench` (D28).
 `glyph_model_text` (in `glyph/`, not the kernel) turns the token ids at

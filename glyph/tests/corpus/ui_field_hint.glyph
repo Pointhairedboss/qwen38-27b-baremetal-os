@@ -1,0 +1,13 @@
+; ui_field_hint.glyph — FIELD id x y width "hint" [action]: the hint shows
+; dimmed while the field is empty; after a hint the action is optional, and
+; a field's action needs no handler (ENTER then does nothing).
+SCREEN 34 8
+SET tip 0
+PANEL w 0 0 34 8 "Tip"
+LABEL l1 2 2 "Bill:"
+FIELD bill 9 2 10 "amount"
+LABEL l2 2 4 "Tip %:"
+FIELD pct 9 4 10 "percent" calc
+LABEL l3 2 6 "Tip:"
+LABEL res 9 6 :tip
+ON calc IF AND NUMBERP :bill NUMBERP :pct [SET tip (NUMBER :bill) * (NUMBER :pct) / 100]

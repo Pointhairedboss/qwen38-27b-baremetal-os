@@ -265,7 +265,7 @@ static int cmd_dump(int argc, char **argv)
         printf("component %d %s %s at %d,%d size %dx%d", i, kinds[c->type], g_vm.syms[c->sym].name,
                c->x, c->y, c->w, c->h);
         if (c->type == GLYPH_COMP_BUTTON || c->type == GLYPH_COMP_FIELD)
-            printf(" action %s", g_vm.syms[c->action].name);
+            printf(" action %s", c->action == GLYPH_NO_ACTION ? "-" : g_vm.syms[c->action].name);
         printf("\n");
     }
     for (i = 0; i < g_vm.n_state; i++)

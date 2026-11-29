@@ -74,6 +74,7 @@ const char *glyph_op_name(int op);
 
 /* ---- components ---------------------------------------------------------- */
 enum { GLYPH_COMP_PANEL = 1, GLYPH_COMP_LABEL, GLYPH_COMP_BUTTON, GLYPH_COMP_FIELD };
+#define GLYPH_NO_ACTION 0xFFFF     /* a FIELD declared with a hint and no action */
 
 /* ---- util.c --------------------------------------------------------------- */
 void   g_zero(void *p, size_t n);

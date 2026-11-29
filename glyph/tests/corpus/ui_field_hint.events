@@ -1,0 +1,8 @@
+frame
+type "80"
+key ENTER
+key TAB
+type "15"
+key ENTER
+frame
+state

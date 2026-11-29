@@ -180,7 +180,7 @@ The rules are in `src/core/extract.c` and docs/DRAW.md.
 
 <a id="d28"></a>**D28 — `/draw` uses the model the way `/bench` does.**
 `glyph_generate` in `kernel.asm` sets the options for one turn (fresh context,
-no thinking, greedy, the chat template, 64 tokens), calls the unchanged `run_inference`
+no thinking, greedy, the chat template, 128 tokens for `/draw`), calls the unchanged `run_inference`
 and restores the options. The reply streams to the screen as usual. Afterwards
 the chat starts afresh, as after `/bench`, because the turn overwrote the KV
 cache from position 0. The alternative, appending the turn to the chat and
@@ -269,6 +269,59 @@ are about 2:1, so cell-based turtle figures looked stretched and coarse; the
   dots visible in transcripts (`▀▄█`, never a coloured space).
 - Existing programs are unchanged. `examples/spiral.glyph` and
   `examples/tree.glyph` now use it.
+
+<a id="d37"></a>**D37 — `/app` shares the `/draw` loop.** `/app REQUEST` asks the
+model for an interface instead of a drawing. It is the same `glyph_draw` loop
+with different settings (`glyph_draw_ops`: prompt templates, token budget, a
+message tag and a source prefix): 192 tokens instead of 128, no `DOTS` prefix,
+and `tools/app_primer.txt` / `tools/app_repair.txt`. One loop means one set of
+tests and one fuzzed path for model output. `tools/draw_eval.py --app` scores an
+app by loading it, checking it has a control, and using every control (type
+"12" and ENTER in each field, click each button) without a run-time error.
+
+<a id="d38"></a>**D38 — The demo model is Qwen3-1.7B (owner decision, 2026-11-29).**
+Qwen3-0.6B could not write apps: every app that "worked" was a renamed copy of
+the prompt's example. The owner chose to switch. Qwen3-1.7B runs on the same
+engine with no code change: the two-shard safetensors are merged and exported
+with the fork's `scripts/export_weights.py` (Q8_0, 1.84 GB), and
+`verify_ref` matches the reference greedily (cosine 0.9996). It is about three
+times slower per token than 0.6B, so the QEMU tests boot with 3 GiB and allow
+hours per generation. `/draw` gets 128 tokens: 1.7B explains more, and at 64
+tokens half its replies were cut off mid-program (6/12 drew something; 8/12 at
+128).
+
+<a id="d39"></a>**D39 — Diagnostics say how to fix the mistake.** The repair
+prompt hands the diagnostic to the model, and a small model follows a concrete
+instruction better than a description. So the errors models actually make
+carry the fix: "variable X is never SET; add SET X 0 at the top", "no ON
+handler for action GO; add ON GO [ ... ]", "action name ADD is a reserved word;
+rename the action here and in its ON, e.g. ADD1", "Glyph numbers are whole
+numbers; scale instead, e.g. :c * 9 / 5 rather than :c * 1.8", "unknown
+procedure SCORE; to read the variable write :SCORE", "unknown command COUNT; to
+change a variable use SET, e.g. SET COUNT :COUNT + 1", "a LABEL shows one value,
+text or one :variable; compute the rest in ON with SET", "comments start with ;
+in Glyph, not #", a declaration's form after a shape error ("BUTTON expects a
+number literal, found a string; write BUTTON id x y "text" action"), and for
+`STRING`/`INT` and similar borrowed conversions, what Glyph does instead. Only
+messages change: no program that loaded before is rejected now, and none that
+was rejected loads. People get the same messages. Reserved words still can never be names (owner decision); the
+message only says what to rename.
+
+<a id="d40"></a>**D40 — A FIELD may have a hint, and its action is optional.**
+Models wrote `FIELD a 2 2 8 "Amount"` (a caption where the action goes) and
+gave fields actions with no handler. Both are reasonable intentions, so the
+language now accepts them instead of rejecting them: `FIELD id x y width
+"hint" [action]` shows the hint, dimmed, while the field is empty and not
+focused, and a field's action needs no `ON` handler (ENTER then does nothing).
+A button's action still needs one, because a button that does nothing is a bug.
+Existing programs are unchanged.
+
+<a id="d41"></a>**D41 — The extractor takes the program's fenced block.** Qwen3-1.7B
+quotes the faulty line in a fenced block, explains, then gives the corrected
+program in another block; joining the blocks produced duplicate declarations.
+When a reply has fenced blocks with code, only the block with the most code
+lines is used (a later block wins a tie, an unclosed fence runs to the end).
+Replies without fences are handled as before (D27).
 
 ## Deviations from bootLogo semantics
 

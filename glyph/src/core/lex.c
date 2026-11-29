@@ -223,5 +223,15 @@ int lex_next(glyph_lexer *lx, glyph_diag *d)
         return GLYPH_OK;
     }
 
+    if (c == '#') {
+        g_diag(d, GLYPH_E_CHAR, lx->line, lx->col, "comments start with ; in Glyph, not #", 0, 0);
+        return GLYPH_E_CHAR;
+    }
+    if (c == '.' && lx->pos > 0 && is_digit((unsigned char)lx->src[lx->pos - 1])) {
+        /* 1.8: models reach for decimals; say what Glyph does instead */
+        g_diag(d, GLYPH_E_CHAR, lx->line, lx->col,
+               "Glyph numbers are whole numbers; scale instead, e.g. :c * 9 / 5 rather than :c * 1.8", 0, 0);
+        return GLYPH_E_CHAR;
+    }
     return bad_char(lx, d, c);
 }

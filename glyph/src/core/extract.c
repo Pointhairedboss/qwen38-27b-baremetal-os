@@ -4,6 +4,11 @@
  * numbered lists. glyph_extract keeps the code and drops the rest, without
  * hiding genuine mistakes:
  *
+ *  0. If the text has ``` fenced blocks with code in them, only the block
+ *     with the most code lines is used (a later block wins a tie; a fence
+ *     left open runs to the end of the text). Models quote fragments of the
+ *     program in their prose ("the `BUTTON b ... calc` line is wrong") and
+ *     put the program itself in a block; joining them makes a broken program.
  *  1. Each line is cleaned: ``` fence lines, <think> tags, headings, lines
  *     ending with ':' and lines that cannot start a Glyph statement (first
  *     character not a letter, '[' or ';') are dropped; list markers ("- ",
@@ -131,10 +136,52 @@ static int clean_line(const char *t, size_t *s, size_t *e)
     return *s < *e && (is_alpha(t[*s]) || t[*s] == '[' || t[*s] == ';');
 }
 
+/* Is text[s, e) a ``` fence line? */
+static int is_fence(const char *t, size_t s, size_t e)
+{
+    while (s < e && is_space(t[s])) s++;
+    return e - s >= 3 && t[s] == '`' && t[s + 1] == '`' && t[s + 2] == '`';
+}
+
+/* Number of lines in text[s, e) that clean_line keeps. */
+static int code_lines(const char *t, size_t s, size_t e)
+{
+    int n = 0;
+    while (s < e) {
+        size_t a = s, b;
+        while (s < e && t[s] != '\n') s++;
+        b = s;
+        if (s < e) s++;
+        n += clean_line(t, &a, &b);
+    }
+    return n;
+}
+
+/* Step 0: the fenced block with the most code lines, as text[*bs, *be).
+ * Returns 0, leaving *bs and *be alone, if no block has code. Linear. */
+static int best_block(const char *t, size_t len, size_t *bs, size_t *be)
+{
+    size_t pos = 0, open = 0;
+    int in = 0, best = 0, c;
+    while (pos < len) {
+        size_t s = pos, e;
+        while (pos < len && t[pos] != '\n') pos++;
+        e = pos;
+        if (pos < len) pos++;
+        if (!is_fence(t, s, e)) continue;
+        if (!in) { in = 1; open = pos; continue; }
+        in = 0;
+        c = code_lines(t, open, s);
+        if (c && c >= best) { best = c; *bs = open; *be = s; }
+    }
+    if (in && (c = code_lines(t, open, len)) != 0 && c >= best) { best = c; *bs = open; *be = len; }
+    return best > 0;
+}
+
 int glyph_extract(glyph_vm *vm, const char *text, size_t len, char *out, size_t cap,
                   size_t *outlen, glyph_diag *d)
 {
-    size_t pos = 0, n = 0;
+    size_t pos = 0, end, n = 0;
     int lines = 0, iter, e;
     glyph_diag local;
     if (!d) d = &local;
@@ -148,12 +195,16 @@ int glyph_extract(glyph_vm *vm, const char *text, size_t len, char *out, size_t 
         return GLYPH_E_SOURCE_SIZE;
     }
 
+    /* 0. the program's fenced block, if there is one */
+    end = len;
+    best_block(text, len, &pos, &end);
+
     /* 1. clean line by line into out */
-    while (pos < len) {
+    while (pos < end) {
         size_t s = pos, e2, k;
-        while (pos < len && text[pos] != '\n') pos++;
+        while (pos < end && text[pos] != '\n') pos++;
         e2 = pos;
-        if (pos < len) pos++;
+        if (pos < end) pos++;
         if (!clean_line(text, &s, &e2)) continue;
         for (k = s; k < e2; k++) out[n++] = text[k];
         out[n++] = '\n';

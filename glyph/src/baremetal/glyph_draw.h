@@ -26,7 +26,7 @@
 #include "glyph.h"
 
 #define GLYPH_DRAW_RETRIES     2      /* repair attempts after the first reply */
-#define GLYPH_DRAW_MAX_TOKENS  64     /* tokens per /draw reply */
+#define GLYPH_DRAW_MAX_TOKENS  128    /* tokens per /draw reply (64 cut Qwen3-1.7B off) */
 #define GLYPH_APP_MAX_TOKENS   192    /* tokens per /app reply: interfaces are longer */
 #define GLYPH_DRAW_MAX_REQUEST 160    /* bytes of request text */
 #define GLYPH_DRAW_PROMPT      4096   /* prompt buffer */
