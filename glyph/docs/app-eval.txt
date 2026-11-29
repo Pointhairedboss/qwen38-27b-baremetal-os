@@ -1,0 +1,628 @@
+/app prompt evaluation on Qwen3-1.7B (2026-11-29), tools/draw_eval.py --app on the Linux build
+(token-identical to the kernel). 12 requests, greedy, 192 tokens, up to 2 repairs.
+"Works" = loads, has a control, every control usable. By eye, only the tip
+calculator and the shopping total do what was asked (C5 and C6).
+
+=== primer C3
+Glyph makes text apps from: PANEL id x y w h "title", LABEL id x y text, FIELD id x y width "hint", BUTTON id x y "text" action, ON action [commands]. A field's text is :id; NUMBER :id makes it a number. SET each variable first. Action names are plain words like go or calc, never Glyph words like ADD, ON or SET. Keep x and y inside the SCREEN.
+Example, a doubler:
+SCREEN 30 7
+SET out 0
+PANEL w 0 0 30 7 "Doubler"
+FIELD a 2 2 8 "number"
+BUTTON b 12 2 "Go" go
+LABEL r 2 4 :out
+ON go SET out (NUMBER :a) * 2
+Write only the Glyph program for {REQUEST}.
+
+=== primer C4
+Glyph makes text apps from: PANEL id x y w h "title", LABEL id x y text, FIELD id x y width "hint", BUTTON id x y "text" action, ON action [commands]. Give every component its own id (f1, f2, b1, b2). A field's text is :id; NUMBER :id makes it a number. Read a variable with a colon (:total). SET each variable first. Numbers are whole: write * 9 / 5, not * 1.8. A LABEL shows text or one :variable; do the arithmetic in ON. Action names are plain words like go or calc, never Glyph words like ADD, ON or SET. Keep x and y inside the SCREEN.
+Example, a rectangle area app:
+SCREEN 30 7
+SET area 0
+PANEL w 0 0 30 7 "Area"
+FIELD f1 2 2 6 "width"
+FIELD f2 2 4 6 "height"
+BUTTON b1 12 2 "Area" go
+LABEL out 12 4 :area
+ON go SET area (NUMBER :f1) * (NUMBER :f2)
+Write only the Glyph program for {REQUEST}.
+
+=== primer C5
+Glyph makes text apps from: PANEL id x y w h "title", LABEL id x y :var, FIELD id x y width "hint", BUTTON id x y "text" action, ON action [commands]. Give every component its own id (f1, f2, b1, b2). A field's text is :id; NUMBER :id makes it a number. SET each variable first; SET n :n + 1 changes one. Numbers are whole: write * 9 / 5, not * 1.8. A LABEL shows text or one :variable; do the arithmetic in ON. Action names are plain words like go or calc, never Glyph words like ADD, ON or SET. Keep x and y inside the SCREEN.
+Example, a rectangle area app:
+SCREEN 30 7
+SET area 0
+PANEL w 0 0 30 7 "Area"
+FIELD f1 2 2 6 "width"
+FIELD f2 2 4 6 "height"
+BUTTON b1 12 2 "Area" go
+LABEL out 12 4 :area
+ON go [SET area (NUMBER :f1) * (NUMBER :f2)]
+Write only the Glyph program for {REQUEST}.
+
+=== primer C6
+Glyph makes text apps from: PANEL id x y w h "title", LABEL id x y :var, FIELD id x y width "hint", BUTTON id x y "text" action, ON action [commands]. Give every component its own id (f1, f2, b1, b2). A field's text is :id; NUMBER :id makes it a number. SET each variable first; SET n :n + 1 changes one. Numbers are whole: write * 9 / 5, not * 1.8. A LABEL shows text or one :variable; do the arithmetic in ON. Action names are plain words like go or calc, never Glyph words like ADD, ON or SET. Keep x and y inside the SCREEN.
+Example, a rectangle area app:
+SCREEN 30 7
+SET area 0
+PANEL w 0 0 30 7 "Area"
+FIELD f1 2 2 6 "width"
+FIELD f2 2 4 6 "height"
+BUTTON b1 12 2 "Area" go
+LABEL out 12 4 :area
+ON go [SET area (NUMBER :f1) * (NUMBER :f2)]
+Reply with only the Glyph program for {REQUEST} in one ``` block, no explanation.
+
+=== repair R2
+Glyph makes text apps. This Glyph program for {REQUEST} has an error.
+{PROGRAM}
+Error: {ERROR}
+Fix the error and write the whole corrected program in one ``` block.
+
+=== repair R3
+Glyph makes text apps from: PANEL id x y w h "title", LABEL id x y :var, FIELD id x y width "hint", BUTTON id x y "text" action, ON action [commands]. This Glyph program for {REQUEST} has an error.
+{PROGRAM}
+Error: {ERROR}
+Fix the error and write the whole corrected program in one ``` block.
+
+=== repair R4
+Glyph makes text apps. This Glyph program for {REQUEST} has an error.
+{PROGRAM}
+Error: {ERROR}
+Reply with only the whole corrected program in one ``` block, no explanation.
+
+########## eval-c3
+=== primer C3 (1.7B, field hints) start 02:34:08
+OK  tries=1 controls=  2  'a counter'                      SCREEN 30 7 | SET count 0 | PANEL w 0 0 30 7 "Counter" | FIELD a 2 2 8 "number" | BUTTON b 12 2 "Go" go | LABEL r 2 4 :count | ON go SET count (NUMBER…
+    model: 'Sure! Here\'s the **Glyph program** for a **counter**:\n\n```\nSCREEN 30 7\nSET count 0\nPANEL w 0 0 30 7 "Counter"\nFIELD a 2 2 8 "number"\nBUTTON b 12 2 "Go" go\nLABEL r 2 4 :count\nON go SET count
+    ╔ Counter ═══════════════════╗
+    ║                            ║
+    ║ ►_·······◄▐ Go ▌           ║
+    ║                            ║
+    ║ 0                          ║
+    ║                            ║
+    ╚════════════════════════════╝
+BAD tries=3 controls=  0  'a tip calculator'               BUTTON b 12 2 "Calculate" calc | SCREEN 30 7 | SET tip 0 | PANEL w 0 0 30 7 "Tip Calculator" | FIELD a 2 2 8 "amount" | BUTTON b 12 2 "Calculate" calc…   [line 6: component B is already declared; give each component its own name]
+    model: 'Sure! Here\'s the **Glyph program** for a **tip calculator** based on the given syntax:\n\n```glyph\nSCREEN 30 7\nSET tip 0\nPANEL w 0 0 30 7 "Tip Calculator"\nFIELD a 2 2 8 "amount"\nBUTTON b 12 2 "
+    last:  'The error occurs because the `BUTTON` statement is not properly formatted. In the original code, the `BUTTON` is written as:\n\n```plaintext\nBUTTON b 12 2 "Calculate" calc\n```\n\nBut the `calc` is 
+BAD tries=3 controls=  0  'an app that adds two numbers'   SCREEN 30 7 | SET out 0 | PANEL w 0 0 30 7 "Adder" | FIELD a 2 2 8 "number1" | FIELD b 2 4 8 "number2" | BUTTON c 12 2 "ADD1" add | LABEL r 2 4 :out |…   [line 6: 'ADD' is a reserved word and cannot be a name; rename it, e.g. ADD1]
+    model: 'Sure! Here\'s the Glyph program for an app that **adds two numbers**:\n\n```\nSCREEN 30 7\nSET out 0\nPANEL w 0 0 30 7 "Adder"\nFIELD a 2 2 8 "number1"\nFIELD b 2 4 8 "number2"\nBUTTON c 12 2 "Add" a
+    last:  'Here is the corrected version of the Glyph program with the `ADD` button label renamed to `ADD1` to avoid the error:\n\n```plaintext\nSCREEN 30 7\nSET out 0\nPANEL w 0 0 30 7 "Adder"\nFIELD a 2 2 8 "
+BAD tries=3 controls=  0  'a greeting form that asks for a name' SCREEN 30 7 | SET name "" | PANEL w 0 0 30 7 "Greeting Form" | FIELD a 2 2 8 "Name:" | BUTTON b 12 2 "Submit" submit | LABEL r 2 4 :name | ON submit S…   [line 7: unknown procedure STRING]
+    model: 'Sure! Here\'s the Glyph program for a greeting form that asks for a name:\n\n```\nSCREEN 30 7\nSET name ""\nPANEL w 0 0 30 7 "Greeting Form"\nFIELD a 2 2 8 "Name:"\nBUTTON b 12 2 "Submit" submit\nLAB
+    last:  'Here is the corrected version of the Glyph program with the correct procedure name `STRING` (lowercase):\n\n```glyph\nSCREEN 30 7\nSET name ""\nPANEL w 0 0 30 7 "Greeting Form"\nFIELD a 2 2 8 "Name:"
+BAD tries=3 controls=  0  'a Celsius to Fahrenheit converter' SCREEN 30 7 | SET out 0 | PANEL w 0 0 30 7 "Celsius to Fahrenheit" | FIELD c 2 2 8 "celsius" | BUTTON f 12 2 "Convert" convert | LABEL r 2 4 :out | ON…   [line 7: unexpected character 0x2e]
+    model: 'Sure! Here\'s the **Glyph program** for a **Celsius to Fahrenheit converter**:\n\n```\nSCREEN 30 7\nSET out 0\nPANEL w 0 0 30 7 "Celsius to Fahrenheit"\nFIELD c 2 2 8 "celsius"\nBUTTON f 12 2 "Conver
+    last:  'The error is due to the use of a **`.`** (decimal point) in the expression `1.8`, which is not valid in the **Glyph** programming language. Glyph uses **`:`** for assignment and **`*`** for multiplic
+OK  tries=1 controls=  4  'a scoreboard for two teams'     SCREEN 30 7 | SET team1 0 | SET team2 0 | PANEL w 0 0 30 7 "Scoreboard" | FIELD a 2 2 8 "Team 1" | FIELD b 2 6 8 "Team 2" | BUTTON c 12 2 "Team 1" tea…
+    model: 'Sure! Here\'s a **Glyph program** for a **scoreboard for two teams**:\n\n```\nSCREEN 30 7\nSET team1 0\nSET team2 0\nPANEL w 0 0 30 7 "Scoreboard"\nFIELD a 2 2 8 "Team 1"\nFIELD b 2 6 8 "Team 2"\nBUT
+    ╔ Scoreboard ════════════════╗
+    ║                            ║
+    ║ ►_·······◄▐ Team 1 ▌       ║
+    ║                            ║
+    ║ 0                          ║
+    ║                            ║
+    ╚═0Team 2··▌▐ Team 2 ▌═══════╝
+BAD tries=3 controls=  0  'a light switch'                 SCREEN 30 7 | SET light 0 | PANEL w 0 0 30 7 "Light Switch" | FIELD a 2 2 8 "toggle" | BUTTON b 12 2 "On" on1 | BUTTON c 22 2 "Off" off | LABEL r 2 4 …   [line 5: no ON handler for action ON1; add ON ON1 [ ... ]]
+    model: 'Sure! Here\'s the Glyph program for a **light switch**:\n\n```\nSCREEN 30 7\nSET light 0\nPANEL w 0 0 30 7 "Light Switch"\nFIELD a 2 2 8 "toggle"\nBUTTON b 12 2 "On" on\nBUTTON c 22 2 "Off" off\nLABE
+    last:  'The error message indicates that the `ON1` action is not properly defined in the program. In Glyph, when you define a button action, you must specify the handler (e.g., `ON`, `OFF`, or a custom handl
+OK  tries=1 controls=  3  'a vote counter for yes and no'  SCREEN 30 7 | SET yes 0 | SET no 0 | PANEL w 0 0 30 7 "Vote Counter" | FIELD a 2 2 8 "vote" | BUTTON b 12 2 "Yes" yes | BUTTON c 22 2 "No" no | LABEL …
+    model: 'Sure! Here\'s a **Glyph program** for a **vote counter** that tracks **"yes"** and **"no"** votes. The program uses the specified syntax and structure.\n\n---\n\n### **Glyph Program: Vote Counter**\n
+    ╔ Vote Counter ══════════════╗
+    ║                            ║
+    ║ ►_·······◄▐ Yes ▌   ▐ No ▌ ║
+    ║                            ║
+    ║ 0                          ║
+    ║                            ║
+    ╚═0══════════════════════════╝
+BAD tries=3 controls=  0  'a times table for a number'     SCREEN 30 7 | SET num 5 | PANEL w 0 0 30 7 "Times Table" | FIELD a 2 2 8 "multiplier" | BUTTON b 12 2 "Go" go | LABEL r 2 4 :num * | LABEL r 2 4 :num …   [line 6: expected a command, found an operator]
+    model: 'Sure! Here\'s a Glyph program for a **times table** for a given number. The program will:\n\n- Set a variable `num` to a given number (you can change this).\n- Create a panel with a title "Times Tabl
+    last:  'The error is due to the use of `:num *` in the label, which is not a valid command in the Glyph programming language. The correct syntax for a label in Glyph is to use a colon followed by the label n
+BAD tries=3 controls=  0  'a login form'                   BUTTON b 12 2 "Login" login | SET username "" | SET username "John" | SCREEN 30 7 | SET username "" | SET password "" | PANEL w 0 0 30 7 "Login Form" …   [line 9: component B is already declared; give each component its own name]
+    model: 'Sure! Here\'s a **Glyph program** for a **login form**:\n\n```\nSCREEN 30 7\nSET username ""\nSET password ""\nPANEL w 0 0 30 7 "Login Form"\nFIELD a 2 2 8 "Username"\nBUTTON b 12 2 "Login" login\nLA
+    last:  'The error message indicates that the `BUTTON` statement is being used incorrectly. In Glyph, the `BUTTON` statement requires a **number literal** for the width, not a variable or expression. The line
+BAD tries=3 controls=  0  'a shopping total for three prices' SCREEN 30 7 | SET total 0 | PANEL w 0 0 30 7 "Shopping Total" | FIELD a 2 2 8 "price1" | FIELD b 2 4 8 "price2" | FIELD c 2 6 8 "price3" | BUTTON b 12…   [line 7: component B is already declared; give each component its own name]
+    model: 'Sure! Here\'s the Glyph program for a **shopping total** app that calculates the sum of three prices:\n\n```glyph\nSCREEN 30 7\nSET total 0\nPANEL w 0 0 30 7 "Shopping Total"\nFIELD a 2 2 8 "price1"\
+    last:  'The error message indicates that the component `B` is already declared, and the correct name should be `b` (as it\'s already used as a button). So, the issue is a **typo** in the component name.\n\nH
+BAD tries=3 controls=  0  'a quiz with one question'       SCREEN 30 7 | SET score 0 | PANEL w 0 0 30 7 "Quiz" | FIELD q 2 2 8 "Question" | BUTTON answer 12 2 "Answer" answer | LABEL r 2 4 :score | ON ANSWER […   [line 8: unknown procedure SCORE]
+    model: 'Sure! Here\'s a **Glyph program** for a **quiz with one question**:\n\n```\nSCREEN 30 7\nSET score 0\nPANEL w 0 0 30 7 "Quiz"\nFIELD q 2 2 8 "Question"\nBUTTON q 12 2 "Answer" answer\nLABEL r 2 4 :sc
+    last:  'The error message indicates that the `ANSWER` action is not properly handled in the program. In Glyph, you need to define an `ON ANSWER` handler to respond to the `ANSWER` action.\n\nHere is the corr
+3/12 work (load, have controls, every control usable) (3 on the first try)
+=== done 02:43:13
+
+########## eval-c4
+=== primer C4 + repair R2 (1.7B) start 04:15:37
+BAD tries=3 controls=  0  'a counter'                      SCREEN 30 10 | SET count 0 | PANEL w 0 0 30 10 "Counter" | FIELD f1 10 2 10 "count" | BUTTON b1 10 6 "Up" go | ON GO [count = count + 1]   [line 6: unknown command COUNT]
+    model: 'Let\'s create a **Glyph program** for a **counter** that:\n\n- Has two buttons: `b1` and `b2`\n- Each button increments or decrements a counter\n- The counter is stored in a variable `count`\n- The c
+    last:  'The error is due to the use of `COUNT` as a variable name, which is not valid in the context of the Glyph programming language. In Glyph, variable names are case-sensitive and must be in the format `
+OK  tries=1 controls=  3  'a tip calculator'               SCREEN 30 7 | SET tip 0 | PANEL w 0 0 30 7 "Tip Calculator" | FIELD f1 2 2 6 "amount" | FIELD f2 2 4 6 "tip%" | BUTTON b1 12 2 "Calculate" go | LABEL …
+    model: 'Here\'s the **Glyph program** for a **tip calculator** based on the given structure:\n\n```glyph\nSCREEN 30 7\nSET tip 0\nPANEL w 0 0 30 7 "Tip Calculator"\nFIELD f1 2 2 6 "amount"\nFIELD f2 2 4 6 "t
+    ╔ Tip Calculator ════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Calculate ▌    ║
+    ║                            ║
+    ║ ▐tip%··▌  0                ║
+    ║                            ║
+    ╚════════════════════════════╝
+OK  tries=1 controls=  3  'an app that adds two numbers'   SCREEN 30 7 | SET a 0 | SET b 0 | PANEL w 0 0 30 7 "Sum" | FIELD f1 2 2 6 "first" | FIELD f2 2 4 6 "second" | BUTTON b1 12 2 "Sum" go | LABEL out 12 4…
+    model: 'Here\'s the **Glyph program** for an app that **adds two numbers**:\n\n```\nSCREEN 30 7\nSET a 0\nSET b 0\nPANEL w 0 0 30 7 "Sum"\nFIELD f1 2 2 6 "first"\nFIELD f2 2 4 6 "second"\nBUTTON b1 12 2 "Sum
+    ╔ Sum ═══════════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Sum ▌          ║
+    ║                            ║
+    ║ ▐second▌  0                ║
+    ║                            ║
+    ╚════════════════════════════╝
+OK  tries=1 controls=  2  'a greeting form that asks for a name' SCREEN 30 7 | SET name "" | PANEL w 0 0 30 7 "Name" | FIELD f1 2 2 6 "Name" | BUTTON b1 12 2 "Submit" go | LABEL out 12 4 :name | ON go SET name (NUMB…
+    model: 'Here\'s the **Glyph program** for a **greeting form** that asks for a name:\n\n```glyph\nSCREEN 30 7\nSET name ""\nPANEL w 0 0 30 7 "Name"\nFIELD f1 2 2 6 "Name"\nBUTTON b1 12 2 "Submit" go\nLABEL ou
+    ╔ Name ══════════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Submit ▌       ║
+    ║                            ║
+    ║                            ║
+    ║                            ║
+    ╚════════════════════════════╝
+OK  tries=1 controls=  4  'a Celsius to Fahrenheit converter' SCREEN 30 7 | SET celsius 0 | SET fahrenheit 0 | PANEL w 0 0 30 7 "Celsius to Fahrenheit" | FIELD f1 2 2 6 "Celsius" | FIELD f2 2 4 6 "Fahrenheit" | B…
+    model: 'Sure! Here\'s the **Glyph program** for a **Celsius to Fahrenheit converter** based on the given structure:\n\n---\n\n### **Glyph Program: Celsius to Fahrenheit Converter**\n\n```\nSCREEN 30 7\nSET c
+    ╔ Celsius to Fahrenheit ═════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Celsius ▌      ║
+    ║                            ║
+    ║ ▐Fahren▌  0 Fahrenheit ▌   ║
+    ║                            ║
+    ╚════════════════════════════╝
+BAD tries=3 controls=  0  'a scoreboard for two teams'     SCREEN 40 10 | SET team1 0 | SET team2 0 | PANEL w 0 0 40 10 "Scoreboard" | FIELD f1 2 2 10 "Team 1" | FIELD f2 2 4 10 "Team 2" | BUTTON b1 10 "Team 1…   [line 7: BUTTON expects a number literal, found a string]
+    model: 'Here\'s the **Glyph program** for a **scoreboard for two teams**:\n\n```\nSCREEN 40 10\nSET team1 0\nSET team2 0\nPANEL w 0 0 40 10 "Scoreboard"\nFIELD f1 2 2 10 "Team 1"\nFIELD f2 2 4 10 "Team 2"\nB
+    last:  'The error occurs because the `BUTTON` statement is not properly formatted. In the **Glyph** programming language, the `BUTTON` statement requires a number literal for the width, not a variable. The l
+BAD tries=3 controls=  0  'a light switch'                 SCREEN 30 7 | SET light 0 | PANEL w 0 0 30 7 "Light" | FIELD f1 2 2 6 "On"    # Input for "On" | FIELD f2 2 4 6 "Off"    # Input for "Off" | BUTTON b1…   [line 4: unexpected character 0x23]
+    model: 'Sure! Here\'s the **Glyph program** for a **light switch**:\n\n```\nSCREEN 30 7\nSET light 0\nPANEL w 0 0 30 7 "Light"\nFIELD f1 2 2 6 "On"  # Input for "On"\nFIELD f2 2 4 6 "Off"  # Input for "Off"\
+    last:  'The error occurs because the `#` character is being interpreted as a comment in the Glyph programming language, which is not allowed. The `#` is used for comments in some languages, but in Glyph, it\
+BAD tries=3 controls=  0  'a vote counter for yes and no'  SCREEN 30 7 | SET yes 0 | SET no 0 | PANEL w 0 0 30 7 "Vote Counter" | FIELD f1 2 2 6 "Yes" | FIELD f2 2 4 6 "No" | BUTTON b1 12 2 "Yes" go | BUTTON b…   [line 9: expected a command, found a :variable]
+    model: 'Sure! Here\'s the **Glyph program** for a **vote counter** for **yes** and **no**:\n\n---\n\n### **Glyph Program: Vote Counter**\n\n```\nSCREEN 30 7\nSET yes 0\nSET no 0\nPANEL w 0 0 30 7 "Vote Count
+    last:  'The error occurs because in the `LABEL out 12 4 :yes :no` line, the `:yes` and `:no` are **not** commands, but **labels**. In the Glyph programming language, you need to use the `SET` command to assi
+BAD tries=3 controls=  0  'a times table for a number'     SCREEN 30 7 | SET num 0 | PANEL w 0 0 30 7 "Times Table" | FIELD f1 2 2 6 "number" | BUTTON b1 12 2 "Calculate" go | LABEL out   [line 7: LABEL expects a number literal, found end of program]
+    model: 'Let\'s create a **times table** app for a number using the given syntax.\n\n### Requirements:\n- Use **PANEL**, **LABEL**, **FIELD**, and **BUTTON** components.\n- Each component has its own ID: `f1`
+    last:  'The error occurs because the line `LABEL out` is not properly placed in the program. In the context of a Glyph program, `LABEL out` should be placed **before** the `FIELD` or `BUTTON` that it refers 
+BAD tries=1 controls=  3  'a login form'                   SCREEN 30 10 | SET username 0 | SET password 0 | PANEL w 0 0 30 10 "Login" | FIELD f1 2 2 16 "Username" | FIELD f2 2 4 16 "Password" | BUTTON b1 12 2 …   [start failed: load: ok code=13 names=9 components=6 state=4 arrays=0 procs=0 handlers=1]
+    model: 'Sure! Here\'s the **Glyph program** for a **login form** based on the given rules:\n\n---\n\n### **Glyph Program: Login Form**\n\n```\nSCREEN 30 10\nSET username 0\nSET password 0\nPANEL w 0 0 30 10 
+    ╔ Login ═════════════════════╗
+    ║                            ║
+    ║ ▐Username·▐ Login ▌        ║
+    ║                            ║
+    ║ ▐Password·0······▌         ║
+    ║                            ║
+    ║           0                ║
+    ║                            ║
+    ║                            ║
+    ╚════════════════════════════╝
+OK  tries=1 controls=  4  'a shopping total for three prices' SCREEN 30 7 | SET total 0 | PANEL w 0 0 30 7 "Total" | FIELD f1 2 2 6 "Price 1" | FIELD f2 2 4 6 "Price 2" | FIELD f3 2 6 6 "Price 3" | BUTTON b1 12 2…
+    model: 'Sure! Here\'s the **Glyph program** for a **shopping total** app with **three prices**, using the specified syntax and structure:\n\n---\n\n### **Glyph Program: Shopping Total**\n\n```\nSCREEN 30 7\n
+    ╔ Total ═════════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Total ▌        ║
+    ║                            ║
+    ║ ▐Price ▌  0                ║
+    ║                            ║
+    ╚═▐Price ▌═══════════════════╝
+OK  tries=2 controls=  2  'a quiz with one question'       SCREEN 30 7 | SET question "What is 2 + 3?" | SET answer 5 | SET F2 0 | PANEL w 0 0 30 7 "Question" | FIELD f1 2 2 6 "question" | BUTTON b1 12 2 "Answ…
+    model: 'Sure! Here\'s a **Glyph program** for a **quiz with one question**:\n\n```\nSCREEN 30 7\nSET question "What is 2 + 3?"\nSET answer 5\nPANEL w 0 0 30 7 "Question"\nFIELD f1 2 2 6 "question"\nBUTTON b1
+    last:  'Here\'s the corrected version of the Glyph program with the error fixed:\n\n```glyph\nSCREEN 30 7\nSET question "What is 2 + 3?"\nSET answer 5\nSET F2 0\nPANEL w 0 0 30 7 "Question"\nFIELD f1 2 2 6 "
+    ╔ Question ══════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Answer ▌       ║
+    ║                            ║
+    ║           What is 2 + 3?   ║
+    ║                            ║
+    ╚════════════════════════════╝
+6/12 work (load, have controls, every control usable) (5 on the first try)
+=== done 04:23:08
+
+########## eval-c5
+=== primer C5 + repair R2 (1.7B) start 04:27:02
+OK  tries=3 controls=  4  'a counter'                      SCREEN 30 7 | SET count 0 | PANEL w 0 0 30 7 "Counter" | FIELD f1 2 2 6 "Start" | FIELD f2 2 4 6 "End" | BUTTON b1 12 2 "Start" go | BUTTON b2 12 4 "S…
+    model: 'Here\'s the **Glyph program** for a **counter** that meets all the requirements:\n\n```glyph\nSCREEN 30 7\nSET count 0\nPANEL w 0 0 30 7 "Counter"\nFIELD f1 2 2 6 "Start"\nFIELD f2 2 4 6 "End"\nBUTTO
+    last:  'The error occurs because the `ON` statement is not properly associated with the `stop1` button. In the original code, the `ON go` is set, but the `ON stop1` is missing, and the `stop1` action is not 
+    ╔ Counter ═══════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Start ▌        ║
+    ║                            ║
+    ║ ▐End···▌  0 Stop1 ▌        ║
+    ║                            ║
+    ╚════════════════════════════╝
+OK  tries=1 controls=  3  'a tip calculator'               SCREEN 30 7 | SET tip 0 | PANEL w 0 0 30 7 "Tip Calculator" | FIELD f1 2 2 6 "amount" | FIELD f2 2 4 6 "tip percent" | BUTTON b1 12 2 "Calculate" go |…
+    model: 'Here\'s the **Glyph program** for a **tip calculator** based on the given structure:\n\n```glyph\nSCREEN 30 7\nSET tip 0\nPANEL w 0 0 30 7 "Tip Calculator"\nFIELD f1 2 2 6 "amount"\nFIELD f2 2 4 6 "t
+    ╔ Tip Calculator ════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Calculate ▌    ║
+    ║                            ║
+    ║ ▐tip pe▌  0                ║
+    ║                            ║
+    ╚════════════════════════════╝
+BAD tries=3 controls=  0  'an app that adds two numbers'   SCREEN 30 7 | SET a 0 | SET b 0 | PANEL w 0 0 30 7 "Sum" | FIELD f1 2 2 6 "first" | FIELD f2 2 4 6 "second" | BUTTON b1 12 2 "Sum" go | LABEL out 12 4…   [line 8: a LABEL shows one value, text or one :variable; compute the rest in ON with SET]
+    model: 'Here\'s the Glyph program for an app that **adds two numbers**:\n\n```glyph\nSCREEN 30 7\nSET a 0\nSET b 0\nPANEL w 0 0 30 7 "Sum"\nFIELD f1 2 2 6 "first"\nFIELD f2 2 4 6 "second"\nBUTTON b1 12 2 "Su
+    last:  'The error occurs because the `ON` statement is trying to use a **LABEL** (which is a label in the program) to compute a value, but the `LABEL` is not a variable—it\'s a label that holds a value (the 
+OK  tries=1 controls=  2  'a greeting form that asks for a name' SCREEN 30 7 | SET name "" | PANEL w 0 0 30 7 "Name" | FIELD f1 2 2 6 "Name" | BUTTON b1 12 2 "OK" go | LABEL out 12 4 :name | ON go [SET name (NUMBER …
+    model: 'Here\'s the **Glyph program** for a **greeting form** that asks for a name:\n\n```glyph\nSCREEN 30 7\nSET name ""\nPANEL w 0 0 30 7 "Name"\nFIELD f1 2 2 6 "Name"\nBUTTON b1 12 2 "OK" go\nLABEL out 12
+    ╔ Name ══════════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ OK ▌           ║
+    ║                            ║
+    ║                            ║
+    ║                            ║
+    ╚════════════════════════════╝
+BAD tries=3 controls=  0  'a Celsius to Fahrenheit converter' SCREEN 30 7 | SET c 0 | PANEL w 0 0 30 7 "Celsius to Fahrenheit" | FIELD f1 2 2 6 "Celsius" | FIELD f2 2 4 6 "Fahrenheit" | BUTTON b1 12 2 "Convert" A…   [line 6: expected a command, found an operator]
+    model: 'Here\'s the **Glyph program** for a **Celsius to Fahrenheit converter**, following all the rules you provided:\n\n---\n\n### **Glyph Program: Celsius to Fahrenheit Converter**\n\n```\nSCREEN 30 7\nSE
+    last:  'The error occurs because the `BUTTON` statement is not properly formatted. In the Glyph programming language, the `BUTTON` statement must include the `ACTION` keyword and the `ID` of the button. The 
+BAD tries=3 controls=  0  'a scoreboard for two teams'     SCREEN 30 7 | SET team1 0 | SET team2 0 | PANEL w 0 0 30 7 "Scoreboard" | FIELD f1 2 2 6 "Team 1" | FIELD f2 2 4 6 "Team 2" | BUTTON b1 12 2 "Team 1" …   [line 11: LABEL expects a number, "string" or :variable, found end of program; write LABEL id x y :var]
+    model: 'Here\'s the **Glyph program** for a **scoreboard for two teams**:\n\n```\nSCREEN 30 7\nSET team1 0\nSET team2 0\nPANEL w 0 0 30 7 "Scoreboard"\nFIELD f1 2 2 6 "Team 1"\nFIELD f2 2 4 6 "Team 2"\nBUTTO
+    last:  'The error occurs because the `SET` command is being used with a colon (`:`) in the field name, which is not valid in the context of the Glyph programming language. In Glyph, the `SET` command is used
+BAD tries=3 controls=  0  'a light switch'                 SCREEN 30 7 | SET light 0 | PANEL w 0 0 30 7 "Light" | FIELD f1 2 2 6 "on" | FIELD f2 2 4 6 "off" | BUTTON b1 12 2 "On" ON1 GO | BUTTON b2 12 4 "Off" …   [line 6: unknown command GO]
+    model: 'Here\'s the **Glyph program** for a **light switch**:\n\n```\nSCREEN 30 7\nSET light 0\nPANEL w 0 0 30 7 "Light"\nFIELD f1 2 2 6 "on"\nFIELD f2 2 4 6 "off"\nBUTTON b1 12 2 "On" go\nBUTTON b2 12 4 "Of
+    last:  'The error occurs because the word `ON` is a **reserved word** in many programming languages, including BASIC, and it\'s used for control structures like `ON...GOTO`. In your case, the `ON` action is 
+BAD tries=3 controls=  0  'a vote counter for yes and no'  SCREEN 30 7 | SET yes 0 | SET no 0 | PANEL w 0 0 30 7 "Vote Counter" | FIELD f1 2 2 6 "Yes" | FIELD f2 2 4 6 "No" | BUTTON b1 12 2 "Yes" go | BUTTON b…   [line 10: component ID is already declared; give each component its own name]
+    model: 'Here\'s the **Glyph program** for a **vote counter** for **yes** and **no**, using the specified syntax and structure:\n\n---\n\n### **Glyph Program: Vote Counter**\n\n```\nSCREEN 30 7\nSET yes 0\nSE
+    last:  'The error occurs because the `LABEL` statement is used without a name. In the Glyph programming language, a `LABEL` must be assigned a name (like `id x y :var`) to be recognized.\n\nHere\'s the corre
+BAD tries=3 controls=  0  'a times table for a number'     SCREEN 30 7 | SET n 5 | PANEL w 0 0 30 7 "Times Table" | FIELD f1 2 2 6 "1" | FIELD f2 2 4 6 "2" | FIELD f3 2 6 6 "3" | FIELD f4 2 8 6 "4" | FIELD f5 …   [line 10: action name BUTTON is a reserved word; rename the action here and in its ON, e.g. BUTTON1]
+    model: 'Here\'s the **Glyph program** for a **times table app** for a number, using the specified syntax and structure:\n\n---\n\n### **Glyph Program: Times Table App**\n\n```\nSCREEN 30 7\nSET n 5\nPANEL w 
+    last:  'The error is in the line:\n\n```plaintext\nBUTTON b1 12 2 "\n```\n\nThis line is **unterminated** — the double quote (`"`) is not properly closed. The `BUTTON` command should be followed by the butto
+OK  tries=1 controls=  3  'a login form'                   SCREEN 30 7 | SET username 0 | SET password 0 | PANEL w 0 0 30 7 "Login Form" | FIELD f1 2 2 6 "Username" | FIELD f2 2 4 6 "Password" | BUTTON b1 12 2…
+    model: 'Here\'s the **Glyph program** for a **login form** based on the given rules:\n\n```glyph\nSCREEN 30 7\nSET username 0\nSET password 0\nPANEL w 0 0 30 7 "Login Form"\nFIELD f1 2 2 6 "Username"\nFIELD 
+    ╔ Login Form ════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Login ▌        ║
+    ║                            ║
+    ║ ▐Passwo▌  0                ║
+    ║                            ║
+    ╚═══════════0════════════════╝
+OK  tries=1 controls=  4  'a shopping total for three prices' SCREEN 30 10 | SET total 0 | PANEL w 0 0 30 10 "Total" | FIELD f1 2 2 6 "price1" | FIELD f2 2 4 6 "price2" | FIELD f3 2 6 6 "price3" | BUTTON b1 12 2 …
+    model: 'Here\'s the **Glyph program** for a **shopping total** app that calculates the total of three prices:\n\n```glyph\nSCREEN 30 10\nSET total 0\nPANEL w 0 0 30 10 "Total"\nFIELD f1 2 2 6 "price1"\nFIELD
+    ╔ Total ═════════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Total ▌        ║
+    ║                            ║
+    ║ ▐price2▌  0                ║
+    ║                            ║
+    ║ ▐price3▌                   ║
+    ║                            ║
+    ║                            ║
+    ╚════════════════════════════╝
+OK  tries=1 controls=  2  'a quiz with one question'       SCREEN 30 7 | SET question 0 | PANEL w 0 0 30 7 "Question" | FIELD f1 2 2 6 "Question" | BUTTON b1 12 2 "Question" go | LABEL ans 12 4 :question | ON …
+    model: 'Sure! Here\'s a **Glyph program** for a **quiz with one question**:\n\n```\nSCREEN 30 7\nSET question 0\nPANEL w 0 0 30 7 "Question"\nFIELD f1 2 2 6 "Question"\nBUTTON b1 12 2 "Question" go\nLABEL an
+    ╔ Question ══════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Question ▌     ║
+    ║                            ║
+    ║           0                ║
+    ║                            ║
+    ╚════════════════════════════╝
+6/12 work (load, have controls, every control usable) (5 on the first try)
+=== done 04:35:38
+=== primer C5 + repair R3 (1.7B) start 04:35:38
+OK  tries=2 controls=  4  'a counter'                      SCREEN 30 7 | SET count 0 | PANEL w 0 0 30 7 "Counter" | FIELD f1 2 2 6 "Start" | FIELD f2 2 4 6 "End" | BUTTON b1 12 2 "Start" go | BUTTON b2 12 4 "S…
+    model: 'Here\'s the **Glyph program** for a **counter** that meets all the requirements:\n\n```glyph\nSCREEN 30 7\nSET count 0\nPANEL w 0 0 30 7 "Counter"\nFIELD f1 2 2 6 "Start"\nFIELD f2 2 4 6 "End"\nBUTTO
+    last:  'The error is that the action name `STOP` is a **reserved word** in Glyph, which means it cannot be used as an action name. To fix this, we need to rename the action `STOP` to something else, like `ST
+    ╔ Counter ═══════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Start ▌        ║
+    ║                            ║
+    ║ ▐End···▌  0 Stop ▌         ║
+    ║                            ║
+    ╚════════════════════════════╝
+OK  tries=1 controls=  3  'a tip calculator'               SCREEN 30 7 | SET tip 0 | PANEL w 0 0 30 7 "Tip Calculator" | FIELD f1 2 2 6 "amount" | FIELD f2 2 4 6 "tip percent" | BUTTON b1 12 2 "Calculate" go |…
+    model: 'Here\'s the **Glyph program** for a **tip calculator** based on the given structure:\n\n```glyph\nSCREEN 30 7\nSET tip 0\nPANEL w 0 0 30 7 "Tip Calculator"\nFIELD f1 2 2 6 "amount"\nFIELD f2 2 4 6 "t
+    ╔ Tip Calculator ════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Calculate ▌    ║
+    ║                            ║
+    ║ ▐tip pe▌  0                ║
+    ║                            ║
+    ╚════════════════════════════╝
+BAD tries=3 controls=  0  'an app that adds two numbers'   SCREEN 30 7 | SET a 0 | SET b 0 | PANEL w 0 0 30 7 "Sum" | FIELD f1 2 2 6 "first" | FIELD f2 2 4 6 "second" | BUTTON b1 12 2 "Sum" go | LABEL out 12 4…   [line 8: a LABEL shows one value, text or one :variable; compute the rest in ON with SET]
+    model: 'Here\'s the Glyph program for an app that **adds two numbers**:\n\n```glyph\nSCREEN 30 7\nSET a 0\nSET b 0\nPANEL w 0 0 30 7 "Sum"\nFIELD f1 2 2 6 "first"\nFIELD f2 2 4 6 "second"\nBUTTON b1 12 2 "Su
+    last:  'The error occurs because the `LABEL` statement is trying to display a computed value (`:a + :b`) but is not properly formatted. In Glyph, the `LABEL` statement should be used to display a value, and 
+OK  tries=1 controls=  2  'a greeting form that asks for a name' SCREEN 30 7 | SET name "" | PANEL w 0 0 30 7 "Name" | FIELD f1 2 2 6 "Name" | BUTTON b1 12 2 "OK" go | LABEL out 12 4 :name | ON go [SET name (NUMBER …
+    model: 'Here\'s the **Glyph program** for a **greeting form** that asks for a name:\n\n```glyph\nSCREEN 30 7\nSET name ""\nPANEL w 0 0 30 7 "Name"\nFIELD f1 2 2 6 "Name"\nBUTTON b1 12 2 "OK" go\nLABEL out 12
+    ╔ Name ══════════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ OK ▌           ║
+    ║                            ║
+    ║                            ║
+    ║                            ║
+    ╚════════════════════════════╝
+BAD tries=3 controls=  0  'a Celsius to Fahrenheit converter' SCREEN 30 7 | SET c 0 | PANEL w 0 0 30 7 "Celsius to Fahrenheit" | FIELD f1 2 2 6 "Celsius" | FIELD f2 2 4 6 "Fahrenheit" | BUTTON b1 12 2 "Celsius" g…   [line 7: unknown procedure F1; to read the variable write :F1]
+    model: 'Here\'s the **Glyph program** for a **Celsius to Fahrenheit converter**, following all the rules you provided:\n\n---\n\n### **Glyph Program: Celsius to Fahrenheit Converter**\n\n```\nSCREEN 30 7\nSE
+    last:  'The error occurs because the `ON` statement is not properly defined for the `GO` action. In Glyph, the `ON` statement is used to define handlers for specific actions, and the `GO` action is not expli
+BAD tries=3 controls=  0  'a scoreboard for two teams'     SCREEN 30 7 | SET team1 0 | SET team2 0 | PANEL w 0 0 30 7 "Scoreboard" | FIELD f1 2 2 6 "Team 1" | FIELD f2 2 4 6 "Team 2" | BUTTON b1 12 2 "Team 1" …   [line 12: ON expects a name, found end of program]
+    model: 'Here\'s the **Glyph program** for a **scoreboard for two teams**:\n\n```\nSCREEN 30 7\nSET team1 0\nSET team2 0\nPANEL w 0 0 30 7 "Scoreboard"\nFIELD f1 2 2 6 "Team 1"\nFIELD f2 2 4 6 "Team 2"\nBUTTO
+    last:  'The error occurs because the `SET` command is being used with a colon (`:`) prefix on the variable name, which is not valid in this context. In Glyph, the `SET` command is used with a bare name (with
+BAD tries=3 controls=  0  'a light switch'                 SCREEN 30 7 | SET light 0 | PANEL w 0 0 30 7 "Light" | FIELD f1 2 2 6 "on" | FIELD f2 2 4 6 "off" | BUTTON b1 12 2 "On" go | BUTTON b2 12 4 "Off" go |…   [line 8: expected a command, found a number]
+    model: 'Here\'s the **Glyph program** for a **light switch**:\n\n```\nSCREEN 30 7\nSET light 0\nPANEL w 0 0 30 7 "Light"\nFIELD f1 2 2 6 "on"\nFIELD f2 2 4 6 "off"\nBUTTON b1 12 2 "On" go\nBUTTON b2 12 4 "Of
+    last:  'The error occurs because the `LABEL` statement is incorrectly written. In Glyph, a `LABEL` must have a variable name (a number literal or a variable reference), but in the given code, it\'s written a
+BAD tries=3 controls=  0  'a vote counter for yes and no'  SCREEN 30 7 | SET yes 0 | SET no 0 | PANEL w 0 0 30 7 "Vote Counter" | FIELD f1 2 2 6 "Yes" | FIELD f2 2 4 6 "No" | BUTTON b1 12 2 "Yes" go | BUTTON b…   [line 12: not enough inputs to SET]
+    model: 'Here\'s the **Glyph program** for a **vote counter** for **yes** and **no**, using the specified syntax and structure:\n\n---\n\n### **Glyph Program: Vote Counter**\n\n```\nSCREEN 30 7\nSET yes 0\nSE
+    last:  'The error occurs on line 12:\n\n```plaintext\nON go [SET yes\n```\n\nThe `SET` command is not properly formatted. The `SET` command should be used with a variable name and a value, but in this case, 
+BAD tries=3 controls=  0  'a times table for a number'     SCREEN 30 7 | SET n 5 | PANEL w 0 0 30 7 "Times Table" | FIELD f1 2 2 6 "1" | FIELD f2 2 4 6 "2" | FIELD f3 2 6 6 "3" | FIELD f4 2 8 6 "4" | FIELD f 2…   [line 7: component F4 starts outside the 30x7 screen; use x 0..29 and y 0..6 or a bigger SCREEN]
+    model: 'Here\'s the **Glyph program** for a **times table app** for a number, using the specified syntax and structure:\n\n---\n\n### **Glyph Program: Times Table App**\n\n```\nSCREEN 30 7\nSET n 5\nPANEL w 
+    last:  'The error occurs because the `FIELD` statement is missing the `"hint"` part. In the original code, the `FIELD` is written as:\n\n```\nFIELD f1 2 2 6 "1"\n```\n\nBut the correct syntax for a `FIELD` i
+OK  tries=1 controls=  3  'a login form'                   SCREEN 30 7 | SET username 0 | SET password 0 | PANEL w 0 0 30 7 "Login Form" | FIELD f1 2 2 6 "Username" | FIELD f2 2 4 6 "Password" | BUTTON b1 12 2…
+    model: 'Here\'s the **Glyph program** for a **login form** based on the given rules:\n\n```glyph\nSCREEN 30 7\nSET username 0\nSET password 0\nPANEL w 0 0 30 7 "Login Form"\nFIELD f1 2 2 6 "Username"\nFIELD 
+    ╔ Login Form ════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Login ▌        ║
+    ║                            ║
+    ║ ▐Passwo▌  0                ║
+    ║                            ║
+    ╚═══════════0════════════════╝
+OK  tries=1 controls=  4  'a shopping total for three prices' SCREEN 30 10 | SET total 0 | PANEL w 0 0 30 10 "Total" | FIELD f1 2 2 6 "price1" | FIELD f2 2 4 6 "price2" | FIELD f3 2 6 6 "price3" | BUTTON b1 12 2 …
+    model: 'Here\'s the **Glyph program** for a **shopping total** app that calculates the total of three prices:\n\n```glyph\nSCREEN 30 10\nSET total 0\nPANEL w 0 0 30 10 "Total"\nFIELD f1 2 2 6 "price1"\nFIELD
+    ╔ Total ═════════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Total ▌        ║
+    ║                            ║
+    ║ ▐price2▌  0                ║
+    ║                            ║
+    ║ ▐price3▌                   ║
+    ║                            ║
+    ║                            ║
+    ╚════════════════════════════╝
+OK  tries=1 controls=  2  'a quiz with one question'       SCREEN 30 7 | SET question 0 | PANEL w 0 0 30 7 "Question" | FIELD f1 2 2 6 "Question" | BUTTON b1 12 2 "Question" go | LABEL ans 12 4 :question | ON …
+    model: 'Sure! Here\'s a **Glyph program** for a **quiz with one question**:\n\n```\nSCREEN 30 7\nSET question 0\nPANEL w 0 0 30 7 "Question"\nFIELD f1 2 2 6 "Question"\nBUTTON b1 12 2 "Question" go\nLABEL an
+    ╔ Question ══════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Question ▌     ║
+    ║                            ║
+    ║           0                ║
+    ║                            ║
+    ╚════════════════════════════╝
+6/12 work (load, have controls, every control usable) (5 on the first try)
+=== done 04:44:16
+
+########## eval-c6
+=== primer C6 (no explanation) + repair R2 (1.7B) start 04:44:36
+OK  tries=1 controls=  2  'a counter'                      SCREEN 20 5 | SET count 0 | PANEL w 0 0 20 5 "Count" | FIELD f1 2 2 6 "count" | BUTTON b1 12 2 "Count" go | LABEL out 12 4 :count | ON go [SET count (…
+    model: '```glyph\nSCREEN 20 5\nSET count 0\nPANEL w 0 0 20 5 "Count"\nFIELD f1 2 2 6 "count"\nBUTTON b1 12 2 "Count" go\nLABEL out 12 4 :count\nON go [SET count (NUMBER :f1) + 1]\n```'
+    ╔ Count ═══════════╗
+    ║                  ║
+    ║ ►_·····◄  ▐ Count
+    ║                  ║
+    ╚═══════════0══════╝
+OK  tries=1 controls=  3  'a tip calculator'               SCREEN 30 7 | SET width 0 | SET height 0 | PANEL w 0 0 30 7 "Tip Calculator" | FIELD f1 2 2 6 "Tip%" | FIELD f2 2 4 6 "Amount" | BUTTON b1 12 2 "Tip" …
+    model: '```glyph\nSCREEN 30 7\nSET width 0\nSET height 0\nPANEL w 0 0 30 7 "Tip Calculator"\nFIELD f1 2 2 6 "Tip%"\nFIELD f2 2 4 6 "Amount"\nBUTTON b1 12 2 "Tip" go\nLABEL out 12 4 :tip\nON go [SET tip (NUMB
+    ╔ Tip Calculator ════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Tip ▌          ║
+    ║                            ║
+    ║ ▐Amount▌                   ║
+    ║                            ║
+    ╚════════════════════════════╝
+BAD tries=3 controls=  0  'an app that adds two numbers'   SCREEN 30 7 | SET a 0 | SET b 0 | PANEL w 0 0 30 7 "Sum" | FIELD f1 2 2 6 "first" | FIELD f2 2 4 6 "second" | BUTTON b1 12 2 "Sum" go | LABEL out   [line 9: LABEL expects a number literal, found end of program; write LABEL id x y :var]
+    model: '```glyph\nSCREEN 30 7\nSET a 0\nSET b 0\nPANEL w 0 0 30 7 "Sum"\nFIELD f1 2 2 6 "first"\nFIELD f2 2 4 6 "second"\nBUTTON b1 12 2 "Sum" go\nLABEL out 12 4 :a + :b\nON go [SET a (NUMBER :f1) + (NUMBER 
+    last:  'The error in the program is due to the use of `LABEL out 12 4 :a + :b` — this line is incorrect because `LABEL` is used to define a label (a marker for a point in the program), and it should be used 
+OK  tries=1 controls=  3  'a greeting form that asks for a name' SCREEN 30 7 | SET name "" | PANEL w 0 0 30 7 "Name" | FIELD f1 2 2 6 "First name" | FIELD f2 2 4 6 "Last name" | BUTTON b1 12 2 "Name" go | LABEL out …
+    model: '```glyph\nSCREEN 30 7\nSET name ""\nPANEL w 0 0 30 7 "Name"\nFIELD f1 2 2 6 "First name"\nFIELD f2 2 4 6 "Last name"\nBUTTON b1 12 2 "Name" go\nLABEL out 12 4 :name\nON go [SET name (NUMBER :f1) + (N
+    ╔ Name ══════════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Name ▌         ║
+    ║                            ║
+    ║ ▐Last n▌                   ║
+    ║                            ║
+    ╚════════════════════════════╝
+OK  tries=1 controls=  4  'a Celsius to Fahrenheit converter' SCREEN 30 7 | SET c 0 | PANEL w 0 0 30 7 "Celsius" | FIELD f1 2 2 6 "c" | FIELD f2 2 4 6 "f" | BUTTON b1 12 2 "Celsius" go | BUTTON b2 12 4 "Fahrenhei…
+    model: '```glyph\nSCREEN 30 7\nSET c 0\nPANEL w 0 0 30 7 "Celsius"\nFIELD f1 2 2 6 "c"\nFIELD f2 2 4 6 "f"\nBUTTON b1 12 2 "Celsius" go\nBUTTON b2 12 4 "Fahrenheit" calc\nLABEL out 12 4 :c\nON go [SET c (NUM
+    ╔ Celsius ═══════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Celsius ▌      ║
+    ║                            ║
+    ║ ▐f·····▌  0 Fahrenheit ▌   ║
+    ║                            ║
+    ╚════════════════════════════╝
+BAD tries=3 controls=  0  'a scoreboard for two teams'     SCREEN 30 7 | SET team1 0 | SET team2 0 | PANEL w 0 0 30 7 "Scoreboard" | FIELD f1 2 2 6 "Team 1" | FIELD f2 2 4 6 "Team 2" | BUTTON b1 12 2 "Team 1" …   [line 10: LABEL expects a number, "string" or :variable, found end of program; write LABEL id x y :var]
+    model: 'SCREEN 30 7\nSET team1 0\nSET team2 0\nPANEL w 0 0 30 7 "Scoreboard"\nFIELD f1 2 2 6 "Team 1"\nFIELD f2 2 4 6 "Team 2"\nBUTTON b1 12 2 "Team 1" go\nBUTTON b2 12 4 "Team 2" go\nLABEL out 12 4 :team1\n
+    last:  'The error occurs because the `LABEL out` is placed after the `PANEL` and `FIELD` statements, and the `LABEL` statement is not properly formatted. In the Glyph programming language, a `LABEL` must be 
+BAD tries=3 controls=  0  'a light switch'                 SCREEN 20 5 | SET state 0 | PANEL w 0 0 20 5 "State" | BUTTON b1 10 2 "On" on1 | BUTTON b2 10 4 "Off" off1 | LABEL out 10 6 :state | ON on1 | ON off1 …   [line 8: ON is only allowed at the top level]
+    model: '``` \nSCREEN 20 5\nSET state 0\nPANEL w 0 0 20 5 "State"\nBUTTON b1 10 2 "On" on\nBUTTON b2 10 4 "Off" off\nLABEL out 10 6 :state\nON on [SET state 1]\nON off [SET state 0]\n```'
+    last:  'The error occurs because the `ON` handler is not defined for the `ON1` action. In Glyph, you need to define an `ON` handler for each button action.\n\nHere\'s the corrected program:\n\n```plaintext\n
+OK  tries=1 controls=  4  'a vote counter for yes and no'  SCREEN 30 7 | SET yes 0 | SET no 0 | PANEL w 0 0 30 7 "Vote" | FIELD f1 2 2 6 "Yes" | FIELD f2 2 4 6 "No" | BUTTON b1 12 2 "Yes" go | BUTTON b2 12 4 "…
+    model: 'SCREEN 30 7\nSET yes 0\nSET no 0\nPANEL w 0 0 30 7 "Vote"\nFIELD f1 2 2 6 "Yes"\nFIELD f2 2 4 6 "No"\nBUTTON b1 12 2 "Yes" go\nBUTTON b2 12 4 "No" go\nLABEL out 12 4 :yes\nON go [SET yes (NUMBER :f1)
+    ╔ Vote ══════════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Yes ▌          ║
+    ║                            ║
+    ║ ▐No····▌  0 No ▌           ║
+    ║                            ║
+    ╚════════════════════════════╝
+OK  tries=1 controls=  4  'a times table for a number'     SCREEN 30 7 | SET n 5 | PANEL w 0 0 30 7 "Times Table" | FIELD f1 2 2 6 "1" | FIELD f2 2 4 6 "2" | BUTTON b1 12 2 "Multiply" go | BUTTON b2 12 4 "Divi…
+    model: '```glyph\nSCREEN 30 7\nSET n 5\nPANEL w 0 0 30 7 "Times Table"\nFIELD f1 2 2 6 "1"\nFIELD f2 2 4 6 "2"\nBUTTON b1 12 2 "Multiply" go\nBUTTON b2 12 4 "Divide" go\nLABEL out 12 4 :n\nON go [SET n (NUMB
+    ╔ Times Table ═══════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Multiply ▌     ║
+    ║                            ║
+    ║ ▐2·····▌  5 Divide ▌       ║
+    ║                            ║
+    ╚════════════════════════════╝
+BAD tries=2 controls=  3  'a login form'                   SCREEN 30 7 | SET username :username | SET password :password | PANEL w 0 0 30 7 "Login" | FIELD f1 2 2 10 "Username" | FIELD f2 2 4 10 "Password" | B…   [start failed: load: ok code=13 names=9 components=6 state=4 arrays=0 procs=0 handlers=1]
+    model: 'SCREEN 30 7\nSET username :username\nSET password :password\nPANEL w 0 0 30 7 "Login"\nFIELD f1 2 2 10 "Username"\nFIELD f2 2 4 10 "Password"\nBUTTON b1 12 2 "Login" go\nLABEL out 12 4 :username\nLAB
+    last:  'The error you\'re encountering is due to the fact that the `LABEL` component is being declared twice with the same name (`out`). In the Glyph programming language, each component (like `LABEL`, `FIEL
+    ╔ Login ═════════════════════╗
+    ║                            ║
+    ║ ▐Username·▐ Login ▌        ║
+    ║                            ║
+    ║ ▐Password··▌               ║
+    ║                            ║
+    ╚════════════════════════════╝
+OK  tries=1 controls=  4  'a shopping total for three prices' SCREEN 30 7 | SET total 0 | PANEL w 0 0 30 7 "Total" | FIELD f1 2 2 6 "price1" | FIELD f2 2 4 6 "price2" | FIELD f3 2 6 6 "price3" | BUTTON b1 12 2 "T…
+    model: 'SCREEN 30 7\nSET total 0\nPANEL w 0 0 30 7 "Total"\nFIELD f1 2 2 6 "price1"\nFIELD f2 2 4 6 "price2"\nFIELD f3 2 6 6 "price3"\nBUTTON b1 12 2 "Total" go\nLABEL out 12 4 :total\nON go [SET total (NUMB
+    ╔ Total ═════════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Total ▌        ║
+    ║                            ║
+    ║ ▐price2▌  0                ║
+    ║                            ║
+    ╚═▐price3▌═══════════════════╝
+OK  tries=2 controls=  2  'a quiz with one question'       SCREEN 30 7 | SET F2 0 | SET q 0 | PANEL w 0 0 30 7 "Question" | FIELD f1 2 2 6 "Question" | BUTTON b1 12 2 "Question" go | LABEL ans 12 4 :q | ON go …
+    model: '```glyph\nSCREEN 30 7\nSET q 0\nPANEL w 0 0 30 7 "Question"\nFIELD f1 2 2 6 "Question"\nBUTTON b1 12 2 "Question" go\nLABEL ans 12 4 :q\nON go [SET q (NUMBER :f1) + (NUMBER :f2)]\n```'
+    last:  'The error occurs because the variable `F2` is never initialized. In the original code, `F2` is used in the `ON go` clause, but it is never assigned a value. To fix this, we need to add `SET F2 0` at 
+    ╔ Question ══════════════════╗
+    ║                            ║
+    ║ ►_·····◄  ▐ Question ▌     ║
+    ║                            ║
+    ║           0                ║
+    ║                            ║
+    ╚════════════════════════════╝
+8/12 work (load, have controls, every control usable) (7 on the first try)
+=== done 04:50:27
+
+########## eval-c6r4
+BAD tries=3 controls=  0  'an app that adds two numbers'   SCREEN 30 7 | SET a 0 | SET b 0 | PANEL w 0 0 30 7 "Sum" | FIELD f1 2 2 6 "first" | FIELD f2 2 4 6 "second" | BUTTON b1 12 2 "Sum" go | LABEL out 12 4…   [line 8: a LABEL shows one value, text or one :variable; compute the rest in ON with SET]
+    model: '```glyph\nSCREEN 30 7\nSET a 0\nSET b 0\nPANEL w 0 0 30 7 "Sum"\nFIELD f1 2 2 6 "first"\nFIELD f2 2 4 6 "second"\nBUTTON b1 12 2 "Sum" go\nLABEL out 12 4 :a + :b\nON go [SET a (NUMBER :f1) + (NUMBER 
+    last:  'SCREEN 30 7\nSET a 0\nSET b 0\nPANEL w 0 0 30 7 "Sum"\nFIELD f1 2 2 6 "first"\nFIELD f2 2 4 6 "second"\nBUTTON b1 12 2 "Sum" go\nLABEL out 12 4 :a + :b\nON go [SET a (NUMBER :f1) + (NUMBER :f2)]\nSET
+BAD tries=3 controls=  0  'a scoreboard for two teams'     SCREEN 30 7 | SET team1 0 | SET team2 0 | PANEL w 0 0 30 7 "Scoreboard" | FIELD f1 2 2 6 "Team 1" | FIELD f2 2 4 6 "Team 2" | BUTTON b1 12 2 "Team 1" …   [line 11: SET takes a bare name here, not :TEAM1]
+    model: 'SCREEN 30 7\nSET team1 0\nSET team2 0\nPANEL w 0 0 30 7 "Scoreboard"\nFIELD f1 2 2 6 "Team 1"\nFIELD f2 2 4 6 "Team 2"\nBUTTON b1 12 2 "Team 1" go\nBUTTON b2 12 4 "Team 2" go\nLABEL out 12 4 :team1\n
+    last:  'SCREEN 30 7\nSET team1 0\nSET team2 0\nPANEL w 0 0 30 7 "Scoreboard"\nFIELD f1 2 2 6 "Team 1"\nFIELD f2 2 4 6 "Team 2"\nBUTTON b1 12 2 "Team 1" go\nBUTTON b2 12 4 "Team 2" go\nLABEL out1 12 4 :team1\
+BAD tries=3 controls=  0  'a light switch'                 SCREEN 20 5 | SET state 0 | PANEL w 0 0 20 5 "State" | BUTTON b1 10 2 "On" on1 | BUTTON b2 10 4 "Off" off1 | LABEL out 10 6 :state | ON on1 [SET state…   [line 6: component OUT starts outside the 20x5 screen; use x 0..19 and y 0..4 or a bigger SCREEN]
+    model: '``` \nSCREEN 20 5\nSET state 0\nPANEL w 0 0 20 5 "State"\nBUTTON b1 10 2 "On" on\nBUTTON b2 10 4 "Off" off\nLABEL out 10 6 :state\nON on [SET state 1]\nON off [SET state 0]\n```'
+    last:  'SCREEN 20 5\nSET state 0\nPANEL w 0 0 20 5 "State"\nBUTTON b1 10 2 "On" on1\nBUTTON b2 10 4 "Off" off1\nLABEL out 10 6 :state\nON on1 [SET state 1]\nON off1 [SET state 0]'
+BAD tries=2 controls=  3  'a login form'                   SCREEN 30 7 | SET username :username | SET password :password | PANEL w 0 0 30 7 "Login" | FIELD f1 2 2 10 "Username" | FIELD f2 2 4 10 "Password" | B…   [start failed: load: ok code=13 names=9 components=6 state=4 arrays=0 procs=0 handlers=1]
+    model: 'SCREEN 30 7\nSET username :username\nSET password :password\nPANEL w 0 0 30 7 "Login"\nFIELD f1 2 2 10 "Username"\nFIELD f2 2 4 10 "Password"\nBUTTON b1 12 2 "Login" go\nLABEL out 12 4 :username\nLAB
+    last:  'SCREEN 30 7\nSET username :username\nSET password :password\nPANEL w 0 0 30 7 "Login"\nFIELD f1 2 2 10 "Username"\nFIELD f2 2 4 10 "Password"\nBUTTON b1 12 2 "Login" go\nLABEL out1 12 4 :username\nLA
+    ╔ Login ═════════════════════╗
+    ║                            ║
+    ║ ▐Username·▐ Login ▌        ║
+    ║                            ║
+    ║ ▐Password··▌               ║
+    ║                            ║
+    ╚════════════════════════════╝
+0/4 work (load, have controls, every control usable) (0 on the first try)
+
+########## programs, primer C6 + repair R2 (kept)
+
+; a counter (works)
+SCREEN 20 5
+SET count 0
+PANEL w 0 0 20 5 "Count"
+FIELD f1 2 2 6 "count"
+BUTTON b1 12 2 "Count" go
+LABEL out 12 4 :count
+ON go [SET count (NUMBER :f1) + 1]
+
+; a tip calculator (works)
+SCREEN 30 7
+SET width 0
+SET height 0
+PANEL w 0 0 30 7 "Tip Calculator"
+FIELD f1 2 2 6 "Tip%"
+FIELD f2 2 4 6 "Amount"
+BUTTON b1 12 2 "Tip" go
+LABEL out 12 4 :tip
+ON go [SET tip (NUMBER :f1) * (NUMBER :f2) / 100]
+
+; an app that adds two numbers (fails: line 9: LABEL expects a number literal, found end of program; write LABEL id x y :var)
+SCREEN 30 7
+SET a 0
+SET b 0
+PANEL w 0 0 30 7 "Sum"
+FIELD f1 2 2 6 "first"
+FIELD f2 2 4 6 "second"
+BUTTON b1 12 2 "Sum" go
+LABEL out
+
+; a greeting form that asks for a name (works)
+SCREEN 30 7
+SET name ""
+PANEL w 0 0 30 7 "Name"
+FIELD f1 2 2 6 "First name"
+FIELD f2 2 4 6 "Last name"
+BUTTON b1 12 2 "Name" go
+LABEL out 12 4 :name
+ON go [SET name (NUMBER :f1) + (NUMBER :f2)]
+
+; a Celsius to Fahrenheit converter (works)
+SCREEN 30 7
+SET c 0
+PANEL w 0 0 30 7 "Celsius"
+FIELD f1 2 2 6 "c"
+FIELD f2 2 4 6 "f"
+BUTTON b1 12 2 "Celsius" go
+BUTTON b2 12 4 "Fahrenheit" calc
+LABEL out 12 4 :c
+ON go [SET c (NUMBER :f1) / (NUMBER :f2)]
+ON calc [SET f (NUMBER :f1) * 9 / 5]
+
+; a scoreboard for two teams (fails: line 10: LABEL expects a number, "string" or :variable, found end of program; write LABEL id x y :var)
+SCREEN 30 7
+SET team1 0
+SET team2 0
+PANEL w 0 0 30 7 "Scoreboard"
+FIELD f1 2 2 6 "Team 1"
+FIELD f2 2 4 6 "Team 2"
+BUTTON b1 12 2 "Team 1" go
+BUTTON b2 12 4 "Team 2" go
+LABEL out 10 10
+
+; a light switch (fails: line 8: ON is only allowed at the top level)
+SCREEN 20 5
+SET state 0
+PANEL w 0 0 20 5 "State"
+BUTTON b1 10 2 "On" on1
+BUTTON b2 10 4 "Off" off1
+LABEL out 10 6 :state
+ON on1
+ON off1
+ON state
+
+; a vote counter for yes and no (works)
+SCREEN 30 7
+SET yes 0
+SET no 0
+PANEL w 0 0 30 7 "Vote"
+FIELD f1 2 2 6 "Yes"
+FIELD f2 2 4 6 "No"
+BUTTON b1 12 2 "Yes" go
+BUTTON b2 12 4 "No" go
+LABEL out 12 4 :yes
+ON go [SET yes (NUMBER :f1) SET no (NUMBER :f2)]
+
+; a times table for a number (works)
+SCREEN 30 7
+SET n 5
+PANEL w 0 0 30 7 "Times Table"
+FIELD f1 2 2 6 "1"
+FIELD f2 2 4 6 "2"
+BUTTON b1 12 2 "Multiply" go
+BUTTON b2 12 4 "Divide" go
+LABEL out 12 4 :n
+ON go [SET n (NUMBER :f1) * (NUMBER :f2)]
+
+; a login form (fails: start failed: load: ok code=13 names=9 components=6 state=4 arrays=0 procs=0 handlers=1)
+SCREEN 30 7
+SET username :username
+SET password :password
+PANEL w 0 0 30 7 "Login"
+FIELD f1 2 2 10 "Username"
+FIELD f2 2 4 10 "Password"
+BUTTON b1 12 2 "Login" go
+LABEL out1 12 4 :username
+LABEL out2 12 6 :password
+ON go [SET username (NUMBER :f1) SET password (NUMBER :f2)]
+
+; a shopping total for three prices (works)
+SCREEN 30 7
+SET total 0
+PANEL w 0 0 30 7 "Total"
+FIELD f1 2 2 6 "price1"
+FIELD f2 2 4 6 "price2"
+FIELD f3 2 6 6 "price3"
+BUTTON b1 12 2 "Total" go
+LABEL out 12 4 :total
+ON go [SET total (NUMBER :f1) + (NUMBER :f2) + (NUMBER :f3)]
+
+; a quiz with one question (works)
+SCREEN 30 7
+SET F2 0
+SET q 0
+PANEL w 0 0 30 7 "Question"
+FIELD f1 2 2 6 "Question"
+BUTTON b1 12 2 "Question" go
+LABEL ans 12 4 :q
+ON go [SET q (NUMBER :f1) + (NUMBER :f2)]

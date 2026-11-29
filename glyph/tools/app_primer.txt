@@ -1,8 +1,11 @@
-Glyph makes text apps. Example, a counter:
+Glyph makes text apps from: PANEL id x y w h "title", LABEL id x y :var, FIELD id x y width "hint", BUTTON id x y "text" action, ON action [commands]. Give every component its own id (f1, f2, b1, b2). A field's text is :id; NUMBER :id makes it a number. SET each variable first; SET n :n + 1 changes one. Numbers are whole: write * 9 / 5, not * 1.8. A LABEL shows text or one :variable; do the arithmetic in ON. Action names are plain words like go or calc, never Glyph words like ADD, ON or SET. Keep x and y inside the SCREEN.
+Example, a rectangle area app:
 SCREEN 30 7
-SET n 0
-PANEL w 0 0 30 7 "Counter"
-LABEL v 2 2 :n
-BUTTON up 2 4 "+1" inc
-ON inc ADD n 1
-Write only the Glyph program for {REQUEST}.
+SET area 0
+PANEL w 0 0 30 7 "Area"
+FIELD f1 2 2 6 "width"
+FIELD f2 2 4 6 "height"
+BUTTON b1 12 2 "Area" go
+LABEL out 12 4 :area
+ON go [SET area (NUMBER :f1) * (NUMBER :f2)]
+Reply with only the Glyph program for {REQUEST} in one ``` block, no explanation.
