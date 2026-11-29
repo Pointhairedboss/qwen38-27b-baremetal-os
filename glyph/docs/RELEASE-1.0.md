@@ -456,7 +456,7 @@ Run on 2026-11-29 unless stated otherwise.
 | Core is freestanding | `make freestanding` | no external symbols |
 | Kernel links | `make baremetal-link kernel-link` | Phase 2 and Phase 4 kernels link with Glyph; Multiboot headers intact |
 | Bare metal = Linux | `make qemu-test` | 60/60 transcripts byte-identical to Linux (49 corpus programs, 11 examples) |
-| Glyph inside the inference kernel | `tests/qemu_inference_glyph.py` | to be re-run on this kernel with Qwen3-1.7B (last full run: 10/10 with Qwen3-0.6B, 2026-11-28) |
+| Glyph inside the inference kernel | `tests/qemu_inference_glyph.py` | 10/10: the model's answers are token-identical to Linux before and after Glyph runs; `/glyphtest` inside the inference kernel 60/60; the Turing machine halts at 107 steps with 13 ones; ESC returns to the chat |
 | The build loop at boot | `tests/qemu_build.py` | pass, 0 failures: booted into the loop; the turn's prompt and all generated tokens identical to Linux; the app ran on VGA and computed 15% of 80 = 12; ESC returned to `build>`. 10,840 s under emulation ([build-serial.txt](build-serial.txt)) |
 | Fuzzing | `make fuzz` | 26,718 inputs in 120 s through the extractor, the tool-call decoder, the loader and the event loop; no crash |
 | Turing-completeness demonstrations | `make reference` | the Turing machine and Rule 110 match independent Python implementations cell for cell |
