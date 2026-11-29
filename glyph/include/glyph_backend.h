@@ -34,6 +34,8 @@ typedef struct glyph_backend {
     void (*draw_row)(void *user, int y, const glyph_cell *cells, int w);
     /* Optional. One status line drawn below the frame (ASCII, len <= 79). */
     void (*status)(void *user, const char *text, int len);
+    /* Optional. An input failed with this diagnostic (the session goes on). */
+    void (*error)(void *user, const glyph_diag *d);
 } glyph_backend;
 
 /* Run an interactive session on a vm that has been loaded with glyph_load.

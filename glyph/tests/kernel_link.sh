@@ -15,7 +15,7 @@ set -eu
 B=${1:?build dir}; F=${2:?fork dir}
 O="$B/kernel"
 mkdir -p "$O/p2" "$O/p4"
-KEEP="-u glyph_shell_run -u glyph_shell_check -u glyph_shell_transcript -u glyph_shell_repl"
+KEEP="-u glyph_shell_run -u glyph_shell_check -u glyph_shell_transcript -u glyph_shell_repl -u glyph_shell_build"
 GLYPH="$B/glyph-kernel.o"
 
 asm() { nasm "$@"; }

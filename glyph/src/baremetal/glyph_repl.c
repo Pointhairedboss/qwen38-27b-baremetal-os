@@ -26,6 +26,7 @@
 #include "glyph.h"
 #include "glyph_apps.h"
 #include "glyph_draw.h"
+#include "glyph_loop.h"
 
 int glyph_repl_command(const char *line);
 int glyph_bm_run(const char *src, uint64_t len);
@@ -35,6 +36,13 @@ uint64_t glyph_generate(const char *prompt, uint64_t max_tok) __attribute__((wea
 uint64_t glyph_model_text(uint64_t n, char *out, uint64_t cap);         /* glyph_model.asm */
 extern const char glyph_draw_primer[], glyph_draw_repair[];             /* tools/draw_*.txt */
 extern const char glyph_app_primer[], glyph_app_repair[];               /* tools/app_*.txt */
+/* The build loop (build=1): kernel.asm's glyph_chat continues the chat; weak
+ * for the same reason as glyph_generate. */
+uint64_t glyph_chat(const char *text, uint64_t max_tok) __attribute__((weak));
+int64_t console_readline(char *buf, uint64_t max_len);                  /* drivers.asm */
+void glyph_bm_run_vm(glyph_vm *vm, glyph_diag *err);                    /* glyph_bm.c */
+extern const char glyph_build_instructions[];                           /* tools/build_instructions.txt */
+void glyph_build_command(void);
 
 static glyph_vm g_draw_vm;           /* scratch VM for glyph_extract */
 
@@ -73,6 +81,42 @@ static int model_writes(const char *request, int app)
     glyph_apps_out(tag);
     glyph_apps_out("back to asm-llm (new chat)\n");
     return 1;
+}
+
+/* ---- the build loop (glyph_loop.c) ---------------------------------------- */
+static uint64_t b_chat(void *u, const char *text, uint32_t max_tokens, char *out, uint64_t cap)
+{
+    (void)u;
+    return glyph_model_text(glyph_chat(text, max_tokens), out, cap);
+}
+
+static int b_readline(void *u, char *buf, uint32_t cap)
+{
+    int64_t n;
+    (void)u;
+    n = console_readline(buf, cap);
+    if (n < 0) return -1;
+    while (n > 0 && (buf[n - 1] == ' ' || buf[n - 1] == '\r')) buf[--n] = 0;
+    return (int)n;
+}
+
+static void b_run(void *u, glyph_vm *vm, glyph_diag *err) { (void)u; glyph_bm_run_vm(vm, err); }
+
+void glyph_build_command(void)
+{
+    glyph_loop_ops ops;
+    if (!glyph_chat) {
+        glyph_apps_out("[build] not available: this kernel has no glyph_chat hook\n");
+        return;
+    }
+    ops.chat = b_chat;
+    ops.readline = b_readline;
+    ops.run = b_run;
+    ops.out = k_out;
+    ops.user = 0;
+    ops.instructions = glyph_build_instructions;
+    glyph_loop(&ops, &g_draw_vm);                       /* the scratch VM: /draw is not running */
+    glyph_apps_out("\n[build] left the build loop\n");
 }
 
 static int starts(const char *s, const char *p)

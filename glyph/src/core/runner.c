@@ -46,7 +46,7 @@ int glyph_run_interactive(glyph_vm *vm, const glyph_backend *be, uint32_t max_in
     present(vm, be, line, b.len);
 
     for (;;) {
-        int key;
+        int key, k;
         if (max_inputs && inputs >= max_inputs) break;
         key = be->poll_key(be->user);
         if (key == GLYPH_KEY_NONE) {
@@ -56,7 +56,8 @@ int glyph_run_interactive(glyph_vm *vm, const glyph_backend *be, uint32_t max_in
         if (key == GLYPH_KEY_EOF || key == GLYPH_KEY_ESC) break;
         inputs++;
         if (start) continue;              /* faulted: keep showing the start error */
-        glyph_key(vm, key, &r);
+        k = glyph_key(vm, key, &r);
+        if (k != GLYPH_OK && k != GLYPH_IGNORED && be->error) be->error(be->user, &r.diag);
         glyph_buf_init(&b, line, sizeof line);
         status_text(vm, &r, "", &b);
         present(vm, be, line, b.len);

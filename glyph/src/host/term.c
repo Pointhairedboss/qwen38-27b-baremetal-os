@@ -190,5 +190,6 @@ void term_backend(glyph_backend *be)
     be->begin_frame = t_begin;
     be->draw_row = t_row;
     be->status = t_status;
+    be->error = 0;
     be->end_frame = t_end;
 }

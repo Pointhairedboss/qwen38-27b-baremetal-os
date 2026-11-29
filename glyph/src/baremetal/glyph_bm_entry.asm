@@ -11,6 +11,7 @@
 ;   int64 glyph_shell_transcript(src rdi, len rsi, script rdx, script_len rcx)
 ;   int64 glyph_shell_repl(const char *line in rdi)  -> 1 if the line was a
 ;         /glyph command (handled), 0 otherwise (glyph_repl.c)
+;   void  glyph_shell_build(void)  the build loop (glyph_repl.c), until Ctrl-D
 ;
 ; Return: rax = 0 (GLYPH_OK) or a Glyph status code (sign-extended).
 ; ============================================================================
@@ -23,11 +24,13 @@ extern glyph_bm_run
 extern glyph_bm_check
 extern glyph_bm_transcript
 extern glyph_repl_command
+extern glyph_build_command
 
 global glyph_shell_run
 global glyph_shell_check
 global glyph_shell_transcript
 global glyph_shell_repl
+global glyph_shell_build
 
 %macro ALIGNED_CALL 1
     push    rbp
@@ -52,3 +55,6 @@ glyph_shell_transcript:
 
 glyph_shell_repl:
     ALIGNED_CALL glyph_repl_command
+
+glyph_shell_build:
+    ALIGNED_CALL glyph_build_command

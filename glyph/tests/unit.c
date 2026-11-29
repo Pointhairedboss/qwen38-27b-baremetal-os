@@ -11,6 +11,7 @@
 #include "glyph.h"
 #include "glyph_backend.h"
 #include "glyph_draw.h"
+#include "glyph_loop.h"
 
 static glyph_vm vm;
 static glyph_diag diag;
@@ -1349,6 +1350,123 @@ TEST(app_loop)
     CHECK_CODE(glyph_draw(&ops, &draw_vm, "x"), GLYPH_E_ARG);
 }
 
+/* ---- the build loop with a fake model ---------------------------------------- */
+typedef struct fake_chat {
+    const char *replies[8], *lines[4];
+    int n_chat, n_line, n_run;
+    char texts[8][2048];
+    char log[4096];
+    const char *fail_key;                       /* a key that makes the app fail in use */
+} fake_chat;
+
+static uint64_t fc_chat(void *u, const char *text, uint32_t max_tokens, char *out, uint64_t cap)
+{
+    fake_chat *c = u;
+    const char *r = c->replies[c->n_chat < 8 ? c->n_chat : 7];
+    size_t n = strlen(r);
+    (void)max_tokens;
+    if (c->n_chat < 8) snprintf(c->texts[c->n_chat], sizeof c->texts[0], "%s", text);
+    c->n_chat++;
+    if (n >= cap) n = cap - 1;
+    memcpy(out, r, n);
+    out[n] = 0;
+    return n;
+}
+
+static int fc_readline(void *u, char *buf, uint32_t cap)
+{
+    fake_chat *c = u;
+    if (c->n_line >= 4 || !c->lines[c->n_line]) return -1;
+    snprintf(buf, cap, "%s", c->lines[c->n_line++]);
+    return (int)strlen(buf);
+}
+
+static void fc_run(void *u, glyph_vm *v, glyph_diag *err)
+{
+    fake_chat *c = u;
+    glyph_result r;
+    c->n_run++;
+    glyph_start(v, &r);
+    if (c->fail_key && glyph_action(v, c->fail_key, &r) >= GLYPH_E_ARG) *err = r.diag;
+}
+
+static void fc_out(void *u, const char *t)
+{
+    fake_chat *c = u;
+    size_t n = strlen(c->log);
+    snprintf(c->log + n, sizeof c->log - n, "%s", t);
+}
+
+TEST(build_loop)
+{
+    static glyph_vm loop_vm;
+    static fake_chat c;
+    glyph_loop_ops ops;
+    char prog[256];
+    /* the program in a tool call, JSON-decoded */
+    CHECK_EQ(glyph_loop_program("<tool_call>\n{\"name\": \"run\", \"arguments\": {\"program\": "
+                                "\"FD 1\\nTEXT 0 0 \\\"a\\\\b\\\" \\u2665\"}}\n</tool_call>", prog, sizeof prog), 23);
+    CHECK(strcmp(prog, "FD 1\nTEXT 0 0 \"a\\b\" \xE2\x99\xA5") == 0);
+    CHECK_EQ(glyph_loop_program("no call here", prog, sizeof prog), -1);
+    CHECK_EQ(glyph_loop_program("<tool_call>{\"name\": \"run\"}</tool_call>", prog, sizeof prog), -1);
+    CHECK_EQ(glyph_loop_program("<tool_call>{\"program\": \"FD 1", prog, sizeof prog), -1);      /* cut off */
+    CHECK_EQ(glyph_loop_program("<tool_call>{\"program\": \"\\q\"}", prog, sizeof prog), -1);   /* bad escape */
+    CHECK_EQ(glyph_loop_program("<tool_call>{\"program\": \"FD 1 RT 90\"}", prog, 6), -1);      /* too long */
+    CHECK_EQ(glyph_loop_program("<tool_call>{\"program\" : \"FD 2\"}", prog, sizeof prog), 4);   /* no close tag */
+
+    /* error -> fixed -> works; then the user's next request carries the ok */
+    memset(&c, 0, sizeof c);
+    c.replies[0] = "<tool_call>{\"name\": \"run\", \"arguments\": {\"program\": \"LABEL r 0 0 :n\"}}</tool_call>";
+    c.replies[1] = "<tool_call>{\"name\": \"run\", \"arguments\": {\"program\": "
+                   "\"SCREEN 10 2 SET n 7 LABEL r 0 0 :n\"}}</tool_call>";
+    c.replies[2] = "Sure, done.";
+    c.lines[0] = "a number";
+    c.lines[1] = "";
+    c.lines[2] = "bigger";
+    ops.chat = fc_chat; ops.readline = fc_readline; ops.run = fc_run; ops.out = fc_out;
+    ops.user = &c; ops.instructions = "RULES\n";
+    glyph_loop(&ops, &loop_vm);
+    CHECK_EQ(c.n_chat, 3);
+    CHECK_EQ(c.n_run, 1);
+    CHECK(strcmp(c.texts[0], "RULES\n\nUser: a number") == 0);
+    CHECK(strcmp(c.texts[1], "<tool_response>\nerror: line 1: variable N is never SET; add SET N 0 at the top"
+                             "\n</tool_response>") == 0);
+    CHECK(strcmp(c.texts[2], "<tool_response>\nok\nscreen:\n7\n\n</tool_response>\n\nUser: bigger") == 0);
+    CHECK(strstr(c.log, "[build] error: line 1: variable N is never SET") != 0);
+    CHECK(strstr(c.log, "[build] running it (ESC returns)\n") != 0);
+
+    /* the same program twice stops; an error in use goes back to the model */
+    memset(&c, 0, sizeof c);
+    c.replies[0] = "<tool_call>{\"program\": \"FD\"}</tool_call>";
+    c.replies[1] = c.replies[0];
+    c.lines[0] = "x";
+    ops.user = &c;
+    glyph_loop(&ops, &loop_vm);
+    CHECK_EQ(c.n_chat, 2);
+    CHECK(strstr(c.log, "the same program again") != 0);
+    memset(&c, 0, sizeof c);
+    c.replies[0] = "<tool_call>{\"program\": \"SET n 0 BUTTON b 0 0 \\\"x\\\" go ON go SET n 1 / 0\"}</tool_call>";
+    c.replies[1] = "Sorry.";
+    c.lines[0] = "x";
+    c.fail_key = "GO";
+    ops.user = &c;
+    glyph_loop(&ops, &loop_vm);
+    CHECK_EQ(c.n_chat, 2);
+    CHECK(strncmp(c.texts[1], "<tool_response>\nerror while in use: line 1: ", 44) == 0);
+    /* at most GLYPH_LOOP_MAX_CALLS runs per request */
+    memset(&c, 0, sizeof c);
+    c.replies[0] = "<tool_call>{\"program\": \"FD [\"}</tool_call>";
+    c.replies[1] = "<tool_call>{\"program\": \"FD [ \"}</tool_call>";
+    c.replies[2] = "<tool_call>{\"program\": \"FD [  \"}</tool_call>";
+    c.replies[3] = "<tool_call>{\"program\": \"FD [   \"}</tool_call>";
+    c.replies[4] = "<tool_call>{\"program\": \"FD [    \"}</tool_call>";
+    c.lines[0] = "x";
+    ops.user = &c;
+    glyph_loop(&ops, &loop_vm);
+    CHECK_EQ(c.n_chat, GLYPH_LOOP_MAX_CALLS + 1);
+    CHECK(strstr(c.log, "stopped after 4 tries") != 0);
+}
+
 int main(void)
 {
     printf("sizeof(glyph_vm) = %zu bytes\n", glyph_vm_size());
@@ -1407,6 +1525,7 @@ int main(void)
     RUN(draw_fill_templates);
     RUN(draw_loop);
     RUN(app_loop);
+    RUN(build_loop);
     printf("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }

@@ -135,6 +135,7 @@ static void bm_backend(glyph_backend *be, bm_state *s)
     be->end_frame = 0;
     be->draw_row = bm_row;
     be->status = bm_status;
+    be->error = 0;
 }
 
 static void bm_print_diag(const char *what, const glyph_diag *d)
@@ -182,6 +183,32 @@ int glyph_bm_run(const char *src, uint64_t len)
     vga_clear(GLYPH_ATTR_DEFAULT);
     if (e) bm_print_diag("start", glyph_last_diag(&g_glyph_vm));
     return e;
+}
+
+/* The build loop's run: a loaded vm, interactively until ESC; *err gets the
+ * first error of an input. */
+static glyph_diag *g_first_err;
+static void bm_error(void *user, const glyph_diag *d)
+{
+    (void)user;
+    if (g_first_err && g_first_err->code == GLYPH_OK) *g_first_err = *d;
+}
+
+void glyph_bm_run_vm(glyph_vm *vm, glyph_diag *err);
+void glyph_bm_run_vm(glyph_vm *vm, glyph_diag *err)
+{
+    glyph_backend be;
+    bm_state s;
+    uint8_t cursor;
+    s.ox = s.oy = -1;
+    bm_backend(&be, &s);
+    be.error = bm_error;
+    g_first_err = err;
+    cursor = cursor_hide();
+    glyph_run_interactive(vm, &be, 0);
+    cursor_restore(cursor);
+    g_first_err = 0;
+    vga_clear(GLYPH_ATTR_DEFAULT);
 }
 
 /* Conformance: run an event script and write the transcript to the console

@@ -7,6 +7,7 @@
  *   glyph dump FILE               print the compiled IR
  *   glyph extract FILE|-          pull a Glyph program out of model output
  *   glyph limits                  print compiled-in limits
+ *   glyph build MODEL             the build loop with the fork's Linux model (build.c)
  */
 #include <dirent.h>
 #include <errno.h>
@@ -16,6 +17,8 @@
 
 #include "glyph_internal.h"
 #include "term.h"
+
+int cmd_build(int argc, char **argv);    /* build.c */
 
 static glyph_vm g_vm;
 static char g_src[GLYPH_MAX_SOURCE + 1];
@@ -332,7 +335,8 @@ static void usage(void)
             "  glyph test [--update] [DIR]   run the conformance corpus (default tests/corpus)\n"
             "  glyph dump FILE               print the compiled bytecode\n"
             "  glyph extract FILE|-          pull a Glyph program out of model output\n"
-            "  glyph limits                  print compiled-in limits\n",
+            "  glyph limits                  print compiled-in limits\n"
+            "  glyph build [--headless] MODEL.asmbin   the build loop (run from the fork's root)\n",
             GLYPH_VERSION);
 }
 
@@ -346,6 +350,7 @@ int main(int argc, char **argv)
     if (strcmp(argv[1], "dump") == 0) return cmd_dump(argc - 2, argv + 2);
     if (strcmp(argv[1], "extract") == 0) return cmd_extract(argc - 2, argv + 2);
     if (strcmp(argv[1], "limits") == 0) return cmd_limits();
+    if (strcmp(argv[1], "build") == 0) return cmd_build(argc - 2, argv + 2);
     if (strcmp(argv[1], "version") == 0 || strcmp(argv[1], "--version") == 0) {
         printf("glyph %s\n", GLYPH_VERSION);
         return 0;

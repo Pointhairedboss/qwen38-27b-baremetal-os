@@ -12,6 +12,8 @@
 ;       glyph_app_repair: the prompt templates tools/draw_*.txt and
 ;       tools/app_*.txt (NUL-terminated), as tuned with tools/draw_eval.py
 ;       on the Linux build.
+;   glyph_build_instructions: tools/build_instructions.txt, the first turn
+;       of the build loop (the tool and the Glyph rules), NUL-terminated.
 ; ============================================================================
 bits 64
 default rel
@@ -27,6 +29,7 @@ global glyph_draw_repair
 global glyph_draw_repair_len
 global glyph_app_primer
 global glyph_app_repair
+global glyph_build_instructions
 
 section .text
 
@@ -82,6 +85,8 @@ glyph_draw_repair_end:
 glyph_app_primer:       incbin "tools/app_primer.txt"
                         db 0
 glyph_app_repair:       incbin "tools/app_repair.txt"
+                        db 0
+glyph_build_instructions: incbin "tools/build_instructions.txt"
                         db 0
 align 4
 glyph_draw_primer_len:  dd glyph_draw_primer_end - glyph_draw_primer

@@ -36,6 +36,7 @@ extern timer_init
 extern timer_ns
 extern qemu_shutdown
 extern glyph_shell_repl                 ; glyph/src/baremetal (Glyph language runtime)
+extern glyph_shell_build                ; Glyph build loop (build=1)
 
 extern mem_init
 extern smp_init
@@ -99,6 +100,7 @@ kernel_main:
     mov     dword [rel opt_think], 0
     mov     dword [rel opt_raw], 0
     mov     dword [rel opt_single_turn], 0
+    mov     dword [rel opt_build], 0
     mov     dword [rel opt_shutdown], 0
     mov     dword [rel opt_print_toks], 0
     mov     qword [rel g_chat_pos], 0
@@ -211,6 +213,11 @@ kernel_main:
 
     ; 8. Interactive Bare-Metal REPL Console (COM1 Serial + PS/2 Keyboard)
 .enter_repl:
+    cmp     dword [rel opt_build], 0
+    je      .repl_help
+    mov     dword [rel opt_build], 0    ; build=1: Glyph's build loop first; Ctrl-D leaves it
+    call    glyph_shell_build
+.repl_help:
     mov     dil, VGA_ATTR_GREY
     call    vga_set_color
     mov     edi, 1
@@ -463,6 +470,46 @@ glyph_generate:
     mov     [rel opt_raw], r15d
     mov     [rel opt_temp], ebx
     mov     qword [rel g_chat_pos], 0
+    mov     rax, [rel g_last_n_gen]
+    pop     rbx
+    pop     r15
+    pop     r14
+    pop     r13
+    pop     r12
+    ret
+
+; ============================================================================
+; uint64 glyph_chat(const char *text in rdi, uint64 max_tok in rsi)
+; For Glyph's build loop (glyph/src/baremetal/glyph_loop.c): one more turn of
+; the chat, no thinking, greedy. The KV cache keeps the conversation between
+; calls, as the REPL's chat does. Returns n_gen; the token ids are at
+; [g_ctx + CTX_BUF_GEN]. Restores the options.
+; ============================================================================
+global glyph_chat
+glyph_chat:
+    push    r12
+    push    r13
+    push    r14
+    push    r15
+    push    rbx                         ; 5 pushes + ret(8) = 48 -> 16B aligned
+    mov     r12, [rel opt_max_tok]
+    mov     r13d, [rel opt_single_turn]
+    mov     r14d, [rel opt_think]
+    mov     r15d, [rel opt_raw]
+    mov     ebx, [rel opt_temp]
+    mov     [rel opt_max_tok], rsi
+    mov     dword [rel opt_single_turn], 0
+    mov     dword [rel opt_think], 0
+    mov     dword [rel opt_raw], 0
+    mov     dword [rel opt_temp], 0     ; 0.0f = greedy argmax
+    mov     qword [rel g_last_n_gen], 0
+    xor     esi, esi
+    call    run_inference
+    mov     [rel opt_max_tok], r12
+    mov     [rel opt_single_turn], r13d
+    mov     [rel opt_think], r14d
+    mov     [rel opt_raw], r15d
+    mov     [rel opt_temp], ebx
     mov     rax, [rel g_last_n_gen]
     pop     rbx
     pop     r15
@@ -1321,10 +1368,21 @@ parse_cmdline:
     lea     rsi, [rel key_single_turn]
     call    str_eq
     test    eax, eax
-    jz      .tok_lp
+    jz      .chk_build
     lea     rdi, [rel cmd_val_buf]
     call    parse_u64
     mov     [rel opt_single_turn], eax
+    jmp     .tok_lp
+
+.chk_build:                             ; build=1: boot into Glyph's build loop
+    lea     rdi, [rel cmd_key_buf]
+    lea     rsi, [rel key_build]
+    call    str_eq
+    test    eax, eax
+    jz      .tok_lp
+    lea     rdi, [rel cmd_val_buf]
+    call    parse_u64
+    mov     [rel opt_build], eax
     jmp     .tok_lp
 
 .done:
@@ -1408,6 +1466,7 @@ key_temp:         db "temp", 0
 key_topp:         db "topp", 0
 key_seed:         db "seed", 0
 key_single_turn:  db "single_turn", 0
+key_build:        db "build", 0
 
 msg_err_avx2:   db "[FATAL] CPU lacks AVX2+FMA+XSAVE (use QEMU -cpu host)", 10, 0
 msg_err_mb:     db "[FATAL] Invalid Multiboot 1 magic", 10, 0
@@ -1437,6 +1496,7 @@ opt_topp:         resd 1
 opt_think:        resd 1
 opt_raw:          resd 1
 opt_single_turn:  resd 1
+opt_build:        resd 1
 opt_shutdown:     resd 1
 opt_print_toks:   resd 1
 opt_has_prompt:   resd 1
