@@ -1,3 +1,3 @@
 glyph 0.2
-load: error E_UNDEFINED 3:4 variable LENGTH is never SET
+load: error E_UNDEFINED 3:4 variable LENGTH is never SET; add SET LENGTH 0 at the top
 end

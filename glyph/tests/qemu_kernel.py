@@ -18,7 +18,7 @@ class Kernel:
         self.mon_path = os.path.join(tmp, "mon.sock")
         self.tmp, self.outdir = tmp, outdir
         self.proc = subprocess.Popen([
-            "qemu-system-x86_64", "-machine", "pc", "-cpu", "max", "-m", "2G", "-smp", str(smp),
+            "qemu-system-x86_64", "-machine", "pc", "-cpu", "max", "-m", "3G", "-smp", str(smp),
             "-no-reboot", "-display", "none", "-vga", "std",
             "-serial", f"unix:{self.serial_path},server,nowait",
             "-monitor", f"unix:{self.mon_path},server,nowait",

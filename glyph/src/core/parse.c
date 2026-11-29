@@ -205,10 +205,28 @@ static const char *tok_desc(int t)
     }
 }
 
+/* Diagnostics say how to fix the mistake, not only what it is: a model
+ * repairing its own program (/draw, /app) gets the message back verbatim. */
+static const char *hint(char *buf, size_t cap, const char *a, const char *b, const char *c,
+                        const char *e, const char *f)
+{
+    glyph_buf g;
+    glyph_buf_init(&g, buf, cap);
+    if (a) glyph_buf_str(&g, a);
+    if (b) glyph_buf_str(&g, b);
+    if (c) glyph_buf_str(&g, c);
+    if (e) glyph_buf_str(&g, e);
+    if (f) glyph_buf_str(&g, f);
+    return buf;
+}
+
 static int check_name(glyph_vm *vm, glyph_diag *d)
 {
+    char m[96];
     if (is_reserved(LX->text))
-        return err_at_tok(vm, d, GLYPH_E_SYNTAX, "'", LX->text, "' is a reserved word and cannot be a name");
+        return err_at_tok(vm, d, GLYPH_E_SYNTAX,
+                          hint(m, sizeof m, "'", LX->text, "' is a reserved word and cannot be a name; rename it, e.g. ",
+                               LX->text, "1"), 0, 0);
     return GLYPH_OK;
 }
 
@@ -618,7 +636,8 @@ static int new_comp(glyph_vm *vm, int type, const char *who, int line, int col, 
     glyph_comp *c;
     TRY(expect_name(vm, d, who, &s));
     if (vm->syms[s].comp >= 0)
-        return err_at_tok(vm, d, GLYPH_E_REDEFINE, "component ", LX->text, " is already declared");
+        return err_at_tok(vm, d, GLYPH_E_REDEFINE, "component ", LX->text,
+                          " is already declared; give each component its own name");
     if (vm->n_comps >= GLYPH_MAX_COMPONENTS) {
         g_diag_num(d, GLYPH_E_LIMIT, LX->tline, LX->tcol, "more than ", GLYPH_MAX_COMPONENTS, " components");
         return GLYPH_E_LIMIT;
@@ -891,6 +910,7 @@ static void link_report(link_err *le, int code, int line, int col, const char *a
 
 static int link_program(glyph_vm *vm, glyph_diag *d)
 {
+    char m[96], m2[48];
     link_err le;
     int i;
     le.d = d; le.found = 0;
@@ -902,7 +922,8 @@ static int link_program(glyph_vm *vm, glyph_diag *d)
         case OP_ADDV_G: {
             const glyph_sym *s = &vm->syms[vm->state[in->arg].sym];
             if (!(s->flags & GLYPH_SYM_ASSIGNED))
-                link_report(&le, GLYPH_E_UNDEFINED, in->line, in->col, "variable ", s->name, " is never SET");
+                link_report(&le, GLYPH_E_UNDEFINED, in->line, in->col, "variable ", s->name,
+                            hint(m, sizeof m, " is never SET; add SET ", s->name, " 0 at the top", 0, 0));
             break;
         }
         case OP_ITEMN:
@@ -933,13 +954,23 @@ static int link_program(glyph_vm *vm, glyph_diag *d)
     }
     for (i = 0; i < vm->n_comps; i++) {
         const glyph_comp *c = &vm->comps[i];
-        if (c->x < 0 || c->x >= vm->w || c->y < 0 || c->y >= vm->h)
-            link_report(&le, GLYPH_E_RANGE, c->line, c->col, "component ", vm->syms[c->sym].name, " starts outside the screen");
+        if (c->x < 0 || c->x >= vm->w || c->y < 0 || c->y >= vm->h) {
+            char wh[24], xm[12], ym[12];
+            int n;
+            n = format_int(wh, vm->w); wh[n++] = 'x'; n += format_int(wh + n, vm->h); wh[n] = 0;
+            n = format_int(xm, vm->w - 1); xm[n] = 0;
+            n = format_int(ym, vm->h - 1); ym[n] = 0;
+            link_report(&le, GLYPH_E_RANGE, c->line, c->col, "component ", vm->syms[c->sym].name,
+                        hint(m, sizeof m, " starts outside the ", wh, " screen; use x 0..", xm,
+                             ym[0] ? hint(m2, sizeof m2, " and y 0..", ym, " or a bigger SCREEN", 0, 0) : 0));
+        }
         if (c->type == GLYPH_COMP_LABEL && c->bind_kind == K_VAR && !(vm->syms[c->bind].flags & GLYPH_SYM_ASSIGNED))
-            link_report(&le, GLYPH_E_UNDEFINED, c->line, c->col, "variable ", vm->syms[c->bind].name, " is never SET");
+            link_report(&le, GLYPH_E_UNDEFINED, c->line, c->col, "variable ", vm->syms[c->bind].name,
+                        hint(m, sizeof m, " is never SET; add SET ", vm->syms[c->bind].name, " 0 at the top", 0, 0));
         if ((c->type == GLYPH_COMP_BUTTON || c->type == GLYPH_COMP_FIELD) &&
             !(vm->syms[c->action].flags & GLYPH_SYM_HANDLER))
-            link_report(&le, GLYPH_E_UNDEFINED, c->line, c->col, "no ON handler for action ", vm->syms[c->action].name, 0);
+            link_report(&le, GLYPH_E_UNDEFINED, c->line, c->col, "no ON handler for action ", vm->syms[c->action].name,
+                        hint(m, sizeof m, "; add ON ", vm->syms[c->action].name, " [ ... ]", 0, 0));
     }
     for (i = 0; i < vm->n_arrays; i++) {
         const glyph_sym *s = &vm->syms[vm->arrays[i].sym];

@@ -37,7 +37,7 @@ class VM:
         mon = os.path.join(tmp, "mon.sock")
         self.serial = os.path.join(tmp, "serial.log")
         self.proc = subprocess.Popen([
-            "qemu-system-x86_64", "-machine", "pc", "-cpu", "max", "-m", "2G",
+            "qemu-system-x86_64", "-machine", "pc", "-cpu", "max", "-m", "3G",
             "-smp", str(os.cpu_count() or 4), "-no-reboot", "-display", "none", "-vga", "std",
             "-serial", f"file:{self.serial}", "-monitor", f"unix:{mon},server,nowait",
             "-kernel", "build/asm-llm-os.elf", "-initrd", MODEL])
