@@ -27,7 +27,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qemu_kernel import Kernel  # noqa: E402
 
-MODEL = sys.argv[1] if len(sys.argv) > 1 else "models/qwen3-0.6b-q8_0.asmbin"
+MODEL = sys.argv[1] if len(sys.argv) > 1 else "models/qwen3-1.7b-q8_0.asmbin"
 OUT = sys.argv[2] if len(sys.argv) > 2 else "glyph/docs/screenshots"
 PROMPTS = ["What is the capital of France? Answer in one word.",
            "What is 2+2? Answer with just the number."]

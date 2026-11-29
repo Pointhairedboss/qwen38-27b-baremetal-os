@@ -134,7 +134,7 @@ def main():
     ap.add_argument("--app", action="store_true", help="evaluate /app instead of /draw")
     ap.add_argument("--primer")
     ap.add_argument("--repair")
-    ap.add_argument("--model", default="models/qwen3-0.6b-q8_0.asmbin")
+    ap.add_argument("--model", default="models/qwen3-1.7b-q8_0.asmbin")
     ap.add_argument("--tokens", type=int)
     ap.add_argument("--retries", type=int, default=RETRIES)
     ap.add_argument("--quiet", action="store_true")

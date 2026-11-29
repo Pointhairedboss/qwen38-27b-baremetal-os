@@ -3,6 +3,7 @@
 
   python3 -I glyph/tools/qemu_showcase.py MODEL.asmbin [OUT.gif]
   python3 -I glyph/tools/qemu_showcase.py --draw "a hexagon" MODEL.asmbin [OUT.gif]
+  python3 -I glyph/tools/qemu_showcase.py --app "a tip calculator" MODEL.asmbin [OUT.gif]
   (run from the repository root after `make os`)
 
 Boots build/asm-llm-os.elf in QEMU with the model, then types at the
@@ -21,10 +22,12 @@ import time
 
 ARGS = sys.argv[1:]
 DRAW = None
-if ARGS[:1] == ["--draw"]:
+CMD = "draw"
+if ARGS[:1] in (["--draw"], ["--app"]):
+    CMD = ARGS[0][2:]
     DRAW, ARGS = ARGS[1], ARGS[2:]
-MODEL = ARGS[0] if ARGS else "models/qwen3-0.6b-q8_0.asmbin"
-OUT = ARGS[1] if len(ARGS) > 1 else ("glyph/docs/screenshots/inference-draw.gif" if DRAW
+MODEL = ARGS[0] if ARGS else "models/qwen3-1.7b-q8_0.asmbin"
+OUT = ARGS[1] if len(ARGS) > 1 else (f"glyph/docs/screenshots/inference-{CMD}.gif" if DRAW
                                      else "glyph/docs/screenshots/inference-glyph.gif")
 QUESTION = "What is the capital of Japan? One word."
 KEYNAMES = {" ": "spc", "/": "slash", "?": "shift-slash", ".": "dot", ",": "comma", "-": "minus",
@@ -100,17 +103,21 @@ class VM:
 
 
 def draw_walkthrough(vm):
-    vm.type("/draw " + DRAW)
-    vm.frame(f"typed /draw {DRAW}")
+    tag = f"[{CMD}]"
+    vm.type(f"/{CMD} " + DRAW)
+    vm.frame(f"typed /{CMD} {DRAW}")
     vm.keys("ret")
-    vm.wait_serial("[draw] asking the model", 60)
-    vm.wait_serial("REPEAT", 3600, after=b"[draw] asking the model")
+    vm.wait_serial(f"{tag} asking the model", 60)
+    vm.wait_serial("REPEAT" if CMD == "draw" else "PANEL", 4 * 3600, after=f"{tag} asking the model".encode())
     vm.frame("the model writes the program (streamed as it decodes)")
-    vm.wait_serial("[draw] drawing it", 3600)
+    vm.wait_serial(f"{tag} drawing it" if CMD == "draw" else f"{tag} running it", 4 * 3600)
     time.sleep(2)
-    vm.frame("Glyph draws it")
+    vm.frame("Glyph draws it" if CMD == "draw" else "Glyph runs the app")
+    if CMD == "app":
+        vm.keys("1", "2", "ret")
+        vm.frame("typed 12 and ENTER into the app")
     vm.keys("esc")
-    vm.wait_serial("[draw] back to asm-llm", 60)
+    vm.wait_serial(f"{tag} back to asm-llm", 60)
     time.sleep(1)
     vm.frame("ESC: the program and back at asm-llm>")
 
@@ -129,7 +136,7 @@ with tempfile.TemporaryDirectory() as tmp:
         subprocess.run(cmd + ["-layers", "Optimize", OUT], check=True)
         for i, f in enumerate(vm.frames):
             subprocess.run(["convert", f, "-filter", "point", "-resize", "200%",
-                            os.path.join(os.path.dirname(OUT), f"draw-{i + 1:02d}.png")], check=True)
+                            os.path.join(os.path.dirname(OUT), f"{CMD}-{i + 1:02d}.png")], check=True)
         print("wrote", OUT)
         sys.exit(0)
     vm.type("/glyph demo")
