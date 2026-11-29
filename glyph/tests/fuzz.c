@@ -13,10 +13,13 @@
 
 #include "glyph.h"
 #include "glyph_backend.h"
+#include "glyph_loop.h"
 
 static glyph_vm vm;
 static char out[1 << 16];
 static char extracted[GLYPH_MAX_SOURCE + 2];
+static char program[GLYPH_LOOP_REPLY];
+static char reply[GLYPH_LOOP_REPLY];
 
 static void sink(void *u, int y, const glyph_cell *c, int w)
 {
@@ -42,6 +45,17 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     glyph_buf b;
     glyph_result r;
 
+    {
+        /* the build loop's tool-call decoder: model output, NUL-terminated as the loop has it */
+        size_t rn = size < sizeof reply - 1 ? size : sizeof reply - 1;
+        int pn;
+        memcpy(reply, data, rn);
+        reply[rn] = 0;
+        pn = glyph_loop_program(reply, program, (int)sizeof program);
+        if (pn < -1 || pn >= (int)sizeof program || (pn >= 0 && program[pn] != 0)) abort();
+        pn = glyph_loop_program(reply, program, 8);           /* a small buffer never overflows */
+        if (pn < -1 || pn >= 8) abort();
+    }
     {
         size_t xn = 12345;
         glyph_diag d;

@@ -1,0 +1,3 @@
+<tool_call>
+{"name": "run", "arguments": {"program": "SCREEN 30 7\nSET tip 0\nPANEL w 0 0 30 7 \"Tip\"\nFIELD f1 2 2 6 \"Amount\"\nFIELD f2 2 4 6 \"Tip Rate\"\nBUTTON b1 12 2 \"Tip\" go\nLABEL out 12 4 :tip\nON go [SET tip (NUMBER :f1) * (NUMBER :f2) / 100]"}}
+</tool_call>

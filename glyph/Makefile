@@ -82,8 +82,8 @@ valgrind: $(BUILD)/glyph $(BUILD)/unit
 
 # ---- fuzzing (clang libFuzzer) ---------------------------------------------------------
 FUZZ_SECONDS ?= 60
-$(BUILD)/fuzz: $(CORE_SRC) tests/fuzz.c include/*.h src/core/*.h | $(BUILD)
-	clang -g -O1 -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all $(INC) $(CORE_SRC) tests/fuzz.c -o $@
+$(BUILD)/fuzz: $(CORE_SRC) src/baremetal/glyph_loop.c tests/fuzz.c include/*.h src/core/*.h src/baremetal/glyph_loop.h | $(BUILD)
+	clang -g -O1 -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=all $(INC) -Isrc/baremetal $(CORE_SRC) src/baremetal/glyph_loop.c tests/fuzz.c -o $@
 
 fuzz: $(BUILD)/fuzz
 	mkdir -p $(BUILD)/fuzz-corpus
