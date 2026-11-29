@@ -1,0 +1,74 @@
+glyph 1.0
+load: ok code=66 names=20 components=12 state=6 arrays=0 procs=1 handlers=4
+main: ok steps=10 changed=SUMMARY,R1,R2,R3,SIZE focus=NAME
+@ frame
+ 0|╔ Coffee order ════════════════════════════╗
+ 1|║                                          ║
+ 2|║ Name:  ►_···················◄            ║
+ 3|║                                          ║
+ 4|║ ┌ Size ────────────┐                     ║
+ 5|║ │ ( ) ▐ Small ▌    │                     ║
+ 6|║ │ (•) ▐ Medium ▌   │                     ║
+ 7|║ │ ( ) ▐ Large ▌    │                     ║
+ 8|║ │                  │                     ║
+ 9|║ └──────────────────┘                     ║
+10|║                                          ║
+11|║ ▐ Order ▌ fill in the form               ║
+12|╚══════════════════════════════════════════╝
+@ type "Ada" -> ok changed=NAME focus=NAME
+@ frame
+ 0|╔ Coffee order ════════════════════════════╗
+ 1|║                                          ║
+ 2|║ Name:  ►Ada_················◄            ║
+ 3|║                                          ║
+ 4|║ ┌ Size ────────────┐                     ║
+ 5|║ │ ( ) ▐ Small ▌    │                     ║
+ 6|║ │ (•) ▐ Medium ▌   │                     ║
+ 7|║ │ ( ) ▐ Large ▌    │                     ║
+ 8|║ │                  │                     ║
+ 9|║ └──────────────────┘                     ║
+10|║                                          ║
+11|║ ▐ Order ▌ fill in the form               ║
+12|╚══════════════════════════════════════════╝
+@ key TAB -> ok focus=S1
+@ key TAB -> ok focus=S2
+@ key TAB -> ok focus=S3
+@ key ENTER -> ok action=LARGE steps=9 changed=R2,R3,SIZE focus=S3
+@ frame
+ 0|╔ Coffee order ════════════════════════════╗
+ 1|║                                          ║
+ 2|║ Name:  ▐Ada·················▌            ║
+ 3|║                                          ║
+ 4|║ ┌ Size ────────────┐                     ║
+ 5|║ │ ( ) ▐ Small ▌    │                     ║
+ 6|║ │ ( ) ▐ Medium ▌   │                     ║
+ 7|║ │ (•) ▐►Large◄▌    │                     ║
+ 8|║ │                  │                     ║
+ 9|║ └──────────────────┘                     ║
+10|║                                          ║
+11|║ ▐ Order ▌ fill in the form               ║
+12|╚══════════════════════════════════════════╝
+@ key TAB -> ok focus=GO
+@ key ENTER -> ok action=ORDER steps=2 changed=SUMMARY focus=GO
+@ frame
+ 0|╔ Coffee order ════════════════════════════╗
+ 1|║                                          ║
+ 2|║ Name:  ▐Ada·················▌            ║
+ 3|║                                          ║
+ 4|║ ┌ Size ────────────┐                     ║
+ 5|║ │ ( ) ▐ Small ▌    │                     ║
+ 6|║ │ ( ) ▐ Medium ▌   │                     ║
+ 7|║ │ (•) ▐ Large ▌    │                     ║
+ 8|║ │                  │                     ║
+ 9|║ └──────────────────┘                     ║
+10|║                                          ║
+11|║ ▐►Order◄▌ Ada, Large coffee              ║
+12|╚══════════════════════════════════════════╝
+@ state
+  SUMMARY = "Ada, Large coffee"
+  NAME = "Ada"
+  R1 = "( )"
+  R2 = "( )"
+  R3 = "(•)"
+  SIZE = "Large"
+end

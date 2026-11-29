@@ -1,0 +1,35 @@
+; order.glyph — a form with a selection box.
+; Glyph has no list component: a selection box is one button per option,
+; a label per option that shows (•) or ( ), and a procedure that sets them.
+SCREEN 44 13
+SET summary "fill in the form"
+PANEL p 0 0 44 13 "Coffee order"
+LABEL l1 2 2 "Name:"
+FIELD name 9 2 20 "your name"
+
+PANEL sz 2 4 20 6 "Size"
+LABEL r1 4 5 :r1
+BUTTON s1 8 5 "Small" small
+LABEL r2 4 6 :r2
+BUTTON s2 8 6 "Medium" medium
+LABEL r3 4 7 :r3
+BUTTON s3 8 7 "Large" large
+
+BUTTON go 2 11 "Order" order
+LABEL st 12 11 :summary
+
+TO pick :n
+  SET r1 "( )" SET r2 "( )" SET r3 "( )"
+  IF :n = 1 [SET r1 "(•)" SET size "Small"]
+  IF :n = 2 [SET r2 "(•)" SET size "Medium"]
+  IF :n = 3 [SET r3 "(•)" SET size "Large"]
+END
+pick 2
+
+ON small pick 1
+ON medium pick 2
+ON large pick 3
+ON order [
+  IFELSE :name = "" [SET summary "please type your name"]
+                    [SET summary WORD :name WORD ", " WORD :size " coffee"]
+]

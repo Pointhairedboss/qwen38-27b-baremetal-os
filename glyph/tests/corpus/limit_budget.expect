@@ -1,4 +1,4 @@
-glyph 0.2
+glyph 1.0
 load: ok code=18 names=2 components=0 state=0 arrays=0 procs=0 handlers=2
 main: ok steps=0 focus=-
 @ action spin -> error action=SPIN steps=100000 focus=-

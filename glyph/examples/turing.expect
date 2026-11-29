@@ -1,4 +1,4 @@
-glyph 0.2
+glyph 1.0
 load: ok code=369 names=51 components=16 state=7 arrays=4 procs=11 handlers=5
 main: ok steps=1290 changed=HEAD,STATE,STEPS,ONES,SNAME,MACHINE,STATUS focus=B2
 @ frame

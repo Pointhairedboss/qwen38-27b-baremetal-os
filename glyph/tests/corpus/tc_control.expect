@@ -1,4 +1,4 @@
-glyph 0.2
+glyph 1.0
 load: ok code=95 names=10 components=0 state=9 arrays=0 procs=0 handlers=1
 main: ok steps=77 changed=A,B,C,D,N,E,F,I,G focus=-
 @ action half -> ok action=HALF steps=2 changed=G focus=-

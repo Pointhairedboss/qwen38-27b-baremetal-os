@@ -1,4 +1,4 @@
-# Glyph language specification — v0.2 (text-UI look)
+# Glyph language specification — 1.0
 
 Glyph is a small, deterministic, **Turing-complete LOGO** for text-cell interactive
 applications. It keeps the LOGO of [nanochess/bootLogo](https://github.com/nanochess/bootLogo):

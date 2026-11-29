@@ -1,4 +1,4 @@
-glyph 0.2
+glyph 1.0
 load: ok code=28 names=12 components=9 state=3 arrays=0 procs=0 handlers=2
 main: ok steps=1 changed=RESULT focus=A
 @ frame

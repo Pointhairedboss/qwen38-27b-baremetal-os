@@ -11,7 +11,7 @@
 #ifndef GLYPH_LIMITS_H
 #define GLYPH_LIMITS_H
 
-#define GLYPH_VERSION         "0.2"
+#define GLYPH_VERSION         "1.0"
 
 /* Source and compilation */
 #define GLYPH_MAX_SOURCE      16384   /* bytes of program text */

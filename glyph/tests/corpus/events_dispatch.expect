@@ -1,4 +1,4 @@
-glyph 0.2
+glyph 1.0
 load: ok code=23 names=4 components=0 state=1 arrays=0 procs=0 handlers=3
 main: ok steps=1 changed=N focus=-
 @ action bump -> ok action=BUMP steps=1 changed=N focus=-

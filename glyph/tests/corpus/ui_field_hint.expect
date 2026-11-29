@@ -1,4 +1,4 @@
-glyph 0.2
+glyph 1.0
 load: ok code=19 names=9 components=7 state=3 arrays=0 procs=0 handlers=1
 main: ok steps=1 changed=TIP focus=BILL
 @ frame

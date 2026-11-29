@@ -1,4 +1,4 @@
-glyph 0.2
+glyph 1.0
 load: ok code=59 names=3 components=1 state=2 arrays=0 procs=0 handlers=0
 main: ok steps=221 changed=X,Y focus=-
 @ frame

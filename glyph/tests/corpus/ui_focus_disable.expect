@@ -1,4 +1,4 @@
-glyph 0.2
+glyph 1.0
 load: ok code=21 names=8 components=4 state=1 arrays=0 procs=0 handlers=3
 main: ok steps=2 changed=LOCKED focus=A
 @ frame

@@ -1,4 +1,4 @@
-glyph 0.2
+glyph 1.0
 load: ok code=105 names=25 components=0 state=1 arrays=1 procs=4 handlers=11
 main: ok steps=1 changed=X focus=-
 @ action div -> error action=DIV steps=0 focus=-

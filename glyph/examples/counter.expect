@@ -1,4 +1,4 @@
-glyph 0.2
+glyph 1.0
 load: ok code=15 names=10 components=6 state=1 arrays=0 procs=0 handlers=3
 main: ok steps=1 changed=COUNT focus=DEC
 @ key TAB -> ok focus=INC

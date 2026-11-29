@@ -1,4 +1,4 @@
-glyph 0.2
+glyph 1.0
 load: ok code=36 names=5 components=0 state=3 arrays=2 procs=0 handlers=0
 main: ok steps=1480 changed=COUNT,I,J focus=-
 @ state

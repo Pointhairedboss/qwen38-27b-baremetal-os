@@ -1,4 +1,4 @@
-glyph 0.2
+glyph 1.0
 load: ok code=100 names=35 components=19 state=6 arrays=0 procs=3 handlers=7
 main: ok steps=1554 changed=COUNT,SPINS,ANGLE,SHOWN,MODE focus=DEC
 @ key ENTER -> ok action=DOWN steps=1 focus=DEC
