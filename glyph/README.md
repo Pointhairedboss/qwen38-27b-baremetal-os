@@ -73,6 +73,19 @@ With `DOTS`, the turtle draws in half-cell dots (`▀ ▄ █`). Each cell holds
 near-square dots, so circles stay round and lines are smooth, still in plain
 text mode (SPEC §7.1). `/draw` runs the model's drawings this way.
 
+## The build loop (1.0)
+
+Boot the inference kernel with `build=1` and it starts in Glyph's build loop.
+You say what you want; the model, running in the kernel, answers with a tool
+call, `run(program)`; Glyph runs the program, sends any error back to the
+model, or shows you the app. The conversation carries on, so the next request
+can change what was built. The release notes, with the whole story in
+screens, are [docs/RELEASE-1.0.md](docs/RELEASE-1.0.md).
+
+```
+glyph/build/glyph build models/qwen3-1.7b-q8_0.asmbin   # the same loop on Linux
+```
+
 ## Screenshots
 
 These are real `glyph run` sessions on the Linux host: an 80×25 xterm with the VGA
@@ -280,6 +293,11 @@ make check-all       # everything except fuzz
 | `examples/hello.glyph` | Minimal program |
 
 ## Status
+
+1.0 is the V1 release checkpoint: the Turing-complete language, the text-UI
+look, and the build loop at boot, verified under QEMU with Qwen3-1.7B
+([docs/RELEASE-1.0.md](docs/RELEASE-1.0.md)). The paragraph below records how
+it got here.
 
 v0.2 is the Turing-complete language. It covers stages 1–3 of the mission and the
 portability part of stage 4, and has been built and tested on Linux. The

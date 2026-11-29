@@ -323,6 +323,43 @@ When a reply has fenced blocks with code, only the block with the most code
 lines is used (a later block wins a tie, an unclosed fence runs to the end).
 Replies without fences are handled as before (D27).
 
+<a id="d42"></a>**D42 — The build loop: boot, ask, the model calls one tool.**
+The owner's direction (2026-11-29): a loop that runs at boot and builds
+whatever the user asks for, kept radically simple. It is one portable C file
+(`src/baremetal/glyph_loop.c`) used by the kernel and by Linux.
+- **One tool, Qwen's own format.** The model replies with
+  `<tool_call>{"name": "run", "arguments": {"program": "..."}}</tool_call>`.
+  Qwen3 already knows this format, so even the untuned 1.7B model writes valid,
+  correctly escaped calls; a fine-tuned model would be trained on the same
+  form. Glyph decodes the JSON string; it does not need the prose extractor.
+- **One conversation.** The kernel's existing multi-turn chat keeps every turn
+  in the KV cache (`glyph_chat`), so a follow-up edits the last program. The
+  first turn carries the instructions (`tools/build_instructions.txt`) in the
+  user turn, because the kernel's chat template has no system turn; tool
+  results go back as user turns wrapped in `<tool_response>`.
+- **Errors go straight back; success goes to the user.** A program that fails
+  to load or start, or fails while in use, goes back to the model at once. A
+  program that works runs for the user; its "ok" and its screen as text travel
+  with the user's next request. This saves a model turn per app and stops the
+  model from re-running a working program.
+- **Bounded.** At most four runs per request, and a repeated program stops
+  the loop: under greedy decoding a repeat means no progress.
+- **The kernel change** is `glyph_chat` (the chat turn that keeps the KV
+  cache) and the `build=1` boot option, about 50 lines of assembly.
+
+<a id="d43"></a>**D43 — The loop is checked token for token against Linux.**
+`glyph build` replays the conversation through the fork's Linux build with
+`--tokens`, in exactly the layout the kernel's KV cache holds (each turn's
+template, the empty think block, `<|im_end|>\n` after each reply).
+`tests/qemu_build.py` compares every turn's prompt and generated tokens.
+First run: identical (10,840 s under TCG). So the loop and its instructions
+can be developed in seconds on Linux.
+
+<a id="d44"></a>**D44 — Version 1.0.** The owner called this the V1 checkpoint
+for release (2026-11-29). The language is unchanged by the number; every
+transcript's header line changed with it. The release notes are
+[RELEASE-1.0.md](RELEASE-1.0.md).
+
 ## Deviations from bootLogo semantics
 
 Reference: `nanochess/bootLogo` at `e3ce458a6d4eb0c0f41e3fc0f1239e09864b9df0`
