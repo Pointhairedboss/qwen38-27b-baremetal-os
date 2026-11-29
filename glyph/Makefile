@@ -153,7 +153,7 @@ QEMU_DISPLAY ?=
 BM_SRC := src/baremetal/glyph_bm.c src/baremetal/glyph_apps.c src/baremetal/glyph_repl.c \
           src/baremetal/glyph_os.c src/baremetal/glyph_apps.h src/baremetal/glyph_bm_entry.asm \
           src/baremetal/glyph_draw.c src/baremetal/glyph_draw.h src/baremetal/glyph_model.asm \
-          tools/draw_primer.txt tools/draw_repair.txt
+          tools/draw_primer.txt tools/draw_repair.txt tools/app_primer.txt tools/app_repair.txt
 
 # Objects shared by both bare-metal builds: adapter, app table, programs.
 $(OSK)/apps.o: freestanding $(BM_SRC) tools/mkpayload.sh examples/*.glyph tests/corpus/*.glyph

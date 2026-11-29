@@ -13,6 +13,8 @@
  *   /draw REQUEST     the model writes a Glyph program for REQUEST and Glyph
  *                     draws it (glyph_draw.c); ESC returns. Uses the model
  *                     like /bench: one fresh turn, then the chat starts anew
+ *   /app REQUEST      the same for an interface: the model writes a Glyph app
+ *                     (panels, fields, buttons, handlers) and Glyph runs it
  *
  * Glyph runs on the BSP between inference turns, synchronously. It does not
  * touch the model, the KV cache, the arena or the AP cores: all of its state
@@ -32,34 +34,44 @@ int glyph_bm_run(const char *src, uint64_t len);
 uint64_t glyph_generate(const char *prompt, uint64_t max_tok) __attribute__((weak));
 uint64_t glyph_model_text(uint64_t n, char *out, uint64_t cap);         /* glyph_model.asm */
 extern const char glyph_draw_primer[], glyph_draw_repair[];             /* tools/draw_*.txt */
+extern const char glyph_app_primer[], glyph_app_repair[];               /* tools/app_*.txt */
 
 static glyph_vm g_draw_vm;           /* scratch VM for glyph_extract */
 
-static uint64_t k_generate(void *u, const char *prompt, char *out, uint64_t cap)
+static uint64_t k_generate(void *u, const char *prompt, uint32_t max_tokens, char *out, uint64_t cap)
 {
     (void)u;
-    return glyph_model_text(glyph_generate(prompt, GLYPH_DRAW_MAX_TOKENS), out, cap);
+    return glyph_model_text(glyph_generate(prompt, max_tokens), out, cap);
 }
 
 static int k_run(void *u, const char *src, uint64_t len) { (void)u; return glyph_bm_run(src, len); }
 static void k_out(void *u, const char *s) { (void)u; glyph_apps_out(s); }
 
-static int draw(const char *request)
+/* /draw (app = 0) and /app (app = 1) */
+static int model_writes(const char *request, int app)
 {
     glyph_draw_ops ops;
+    const char *tag = app ? "[app] " : "[draw] ";
     if (!glyph_generate) {
-        glyph_apps_out("[draw] not available: this kernel has no glyph_generate hook\n");
+        glyph_apps_out(tag);
+        glyph_apps_out("not available: this kernel has no glyph_generate hook\n");
         return 1;
     }
     ops.generate = k_generate;
     ops.run = k_run;
     ops.out = k_out;
     ops.user = 0;
-    ops.primer = glyph_draw_primer;
-    ops.repair = glyph_draw_repair;
+    ops.primer = app ? glyph_app_primer : glyph_draw_primer;
+    ops.repair = app ? glyph_app_repair : glyph_draw_repair;
+    ops.tag = app ? "app" : "draw";
+    ops.verb = app ? "running" : "drawing";
+    ops.example = app ? "a tip calculator" : "a star";
+    ops.prefix = app ? "" : "DOTS\n";
+    ops.max_tokens = app ? GLYPH_APP_MAX_TOKENS : GLYPH_DRAW_MAX_TOKENS;
     /* GLYPH_E_ARG: a usage error, nothing was generated and the chat is intact */
     if (glyph_draw(&ops, &g_draw_vm, request) == GLYPH_E_ARG) return 1;
-    glyph_apps_out("[draw] back to asm-llm (new chat)\n");
+    glyph_apps_out(tag);
+    glyph_apps_out("back to asm-llm (new chat)\n");
     return 1;
 }
 
@@ -75,7 +87,8 @@ int glyph_repl_command(const char *line)
     uint64_t n = 0;
     int i;
 
-    if (starts(line, "/draw") && (line[5] == 0 || line[5] == ' ')) return draw(line + 5);
+    if (starts(line, "/draw") && (line[5] == 0 || line[5] == ' ')) return model_writes(line + 5, 0);
+    if (starts(line, "/app") && (line[4] == 0 || line[4] == ' ')) return model_writes(line + 4, 1);
     if (!starts(line, "/glyph")) return 0;
     if (starts(line, "/glyphtest") && (line[10] == 0 || line[10] == ' ')) {
         glyph_apps_conformance();

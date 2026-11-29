@@ -8,9 +8,10 @@
 ;       NUL-terminated. Returns the number of bytes written. Ids outside the
 ;       vocabulary are skipped, as tok_write_stdout does. Makes no calls.
 ;
-;   glyph_draw_primer / glyph_draw_repair (+ _len): the prompt templates
-;       tools/draw_primer.txt and tools/draw_repair.txt, as tuned with
-;       tools/draw_eval.py on the Linux build.
+;   glyph_draw_primer / glyph_draw_repair (+ _len), glyph_app_primer /
+;       glyph_app_repair: the prompt templates tools/draw_*.txt and
+;       tools/app_*.txt (NUL-terminated), as tuned with tools/draw_eval.py
+;       on the Linux build.
 ; ============================================================================
 bits 64
 default rel
@@ -24,6 +25,8 @@ global glyph_draw_primer
 global glyph_draw_primer_len
 global glyph_draw_repair
 global glyph_draw_repair_len
+global glyph_app_primer
+global glyph_app_repair
 
 section .text
 
@@ -75,6 +78,10 @@ glyph_draw_primer_end:
                         db 0
 glyph_draw_repair:      incbin "tools/draw_repair.txt"
 glyph_draw_repair_end:
+                        db 0
+glyph_app_primer:       incbin "tools/app_primer.txt"
+                        db 0
+glyph_app_repair:       incbin "tools/app_repair.txt"
                         db 0
 align 4
 glyph_draw_primer_len:  dd glyph_draw_primer_end - glyph_draw_primer

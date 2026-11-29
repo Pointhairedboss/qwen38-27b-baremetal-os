@@ -1089,15 +1089,17 @@ TEST(extract_model_output)
 typedef struct fake_model {
     const char *replies[4];
     int n_gen, n_run, run_status;
+    uint32_t max_tokens;                        /* as passed to the last generate */
     char prompts[4][GLYPH_DRAW_PROMPT];
     char ran[256];
     char log[4096];
 } fake_model;
 
-static uint64_t fm_generate(void *u, const char *prompt, char *out, uint64_t cap)
+static uint64_t fm_generate(void *u, const char *prompt, uint32_t max_tokens, char *out, uint64_t cap)
 {
     fake_model *m = u;
     const char *r = m->replies[m->n_gen < 4 ? m->n_gen : 3];
+    m->max_tokens = max_tokens;
     size_t n = strlen(r);
     if (m->n_gen < 4) snprintf(m->prompts[m->n_gen], sizeof m->prompts[0], "%s", prompt);
     m->n_gen++;
@@ -1133,6 +1135,8 @@ static int draw(const char *request, const char *r0, const char *r1, const char 
     ops.generate = fm_generate; ops.run = fm_run; ops.out = fm_out; ops.user = &fm;
     ops.primer = "Draw {REQUEST}.\n";
     ops.repair = "Fix {REQUEST}:\n{PROGRAM}\nError: {ERROR}\n";
+    ops.tag = "draw"; ops.verb = "drawing"; ops.example = "a star"; ops.prefix = "DOTS\n";
+    ops.max_tokens = GLYPH_DRAW_MAX_TOKENS;
     return glyph_draw(&ops, &draw_vm, request);
 }
 
@@ -1193,6 +1197,8 @@ TEST(draw_loop)
         fm.run_status = GLYPH_E_BUDGET;
         ops.generate = fm_generate; ops.run = fm_run; ops.out = fm_out; ops.user = &fm;
         ops.primer = "{REQUEST}"; ops.repair = "{REQUEST}";
+        ops.tag = "draw"; ops.verb = "drawing"; ops.example = "a star"; ops.prefix = "DOTS\n";
+        ops.max_tokens = GLYPH_DRAW_MAX_TOKENS;
         CHECK_CODE(glyph_draw(&ops, &draw_vm, "x"), GLYPH_E_BUDGET);
         CHECK(strstr(fm.log, "stopped with an error") != 0);
     }
@@ -1219,6 +1225,38 @@ TEST(draw_loop)
         CHECK_CODE(draw("a line", huge, 0, 0), GLYPH_OK);
         CHECK(strcmp(fm.ran, "DOTS\nFD 2\n") == 0);
     }
+}
+
+TEST(app_loop)
+{
+    /* /app: same loop, its own tag, verb, no prefix, a larger token budget */
+    glyph_draw_ops ops;
+    const char *app = "a counter: SCREEN 20 5\nSET n 0\nPANEL w 0 0 20 5 \"Count\"\n"
+                      "LABEL v 2 2 :n\nBUTTON up 2 3 \"+1\" inc\nON inc ADD n 1\n";
+    memset(&fm, 0, sizeof fm);
+    fm.replies[0] = fm.replies[1] = fm.replies[2] = fm.replies[3] = app;
+    ops.generate = fm_generate; ops.run = fm_run; ops.out = fm_out; ops.user = &fm;
+    ops.primer = "App: {REQUEST}"; ops.repair = "Fix {REQUEST}: {ERROR}";
+    ops.tag = "app"; ops.verb = "running"; ops.example = "a tip calculator"; ops.prefix = "";
+    ops.max_tokens = GLYPH_APP_MAX_TOKENS;
+    CHECK_CODE(glyph_draw(&ops, &draw_vm, "a counter"), GLYPH_OK);
+    CHECK_EQ(fm.max_tokens, GLYPH_APP_MAX_TOKENS);
+    CHECK(strncmp(fm.ran, "SCREEN 20 5\n", 12) == 0);              /* label stripped, no prefix */
+    CHECK(strstr(fm.log, "[app] asking the model for a Glyph program\n[app] running it (ESC returns)\n") != 0);
+    CHECK(strstr(fm.log, "[app] done\n") != 0);
+    memset(&fm, 0, sizeof fm);
+    CHECK_CODE(glyph_draw(&ops, &draw_vm, ""), GLYPH_E_ARG);
+    CHECK(strstr(fm.log, "[app] usage: /app WHAT, e.g. /app a tip calculator\n") != 0);
+    /* a reserved word used as a name goes back to the model with the diagnostic */
+    memset(&fm, 0, sizeof fm);
+    fm.replies[0] = "FIELD a 0 0 5 add\nON add SET x 1\n";
+    fm.replies[1] = fm.replies[2] = fm.replies[3] = "FIELD a 0 0 5 sum\nON sum SET x 1\n";
+    CHECK_CODE(glyph_draw(&ops, &draw_vm, "an adder"), GLYPH_OK);
+    CHECK_EQ(fm.n_gen, 2);
+    CHECK(strstr(fm.prompts[1], "'ADD' is a reserved word") != 0);
+    /* a prefix longer than the limit is refused */
+    ops.prefix = "DOTS DOTS DOTS DOTS DOTS\n";
+    CHECK_CODE(glyph_draw(&ops, &draw_vm, "x"), GLYPH_E_ARG);
 }
 
 int main(void)
@@ -1277,6 +1315,7 @@ int main(void)
     RUN(extract_model_output);
     RUN(draw_fill_templates);
     RUN(draw_loop);
+    RUN(app_loop);
     printf("%d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }

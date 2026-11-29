@@ -1,0 +1,8 @@
+Glyph makes text apps. Example, a counter:
+SCREEN 30 7
+SET n 0
+PANEL w 0 0 30 7 "Counter"
+LABEL v 2 2 :n
+BUTTON up 2 4 "+1" inc
+ON inc ADD n 1
+Write only the Glyph program for {REQUEST}.
