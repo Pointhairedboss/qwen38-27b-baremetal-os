@@ -17,10 +17,13 @@ after the app opens, "12" and ENTER are typed into it before ESC.
    drawing appears on VGA (screenshot), ESC returns, the program printed after
    "[draw] program:" is the Linux extraction, and "[draw] back to asm-llm".
 5. A question afterwards: tokens identical to Linux (the chat works after /draw).
-VGA screenshots go to OUTDIR (default glyph/docs/screenshots).
+VGA screenshots go to OUTDIR (default glyph/docs/screenshots), and the same
+run is recorded as OUTDIR/inference-draw.gif (or inference-app.gif): boot, the
+typed request, the reply streaming, the result, ESC. Needs ImageMagick.
 """
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import time
@@ -45,6 +48,15 @@ QUESTION = "What is the capital of France? Answer in one word."
 SMP = os.cpu_count() or 4
 
 failures = 0
+frames = []
+
+
+def frame(k, tmp, label):
+    """A GIF frame: the VGA screen now."""
+    ppm = os.path.join(tmp, f"frame{len(frames):02d}.ppm")
+    k.mon_cmd(f"screendump {ppm}")
+    frames.append(ppm)
+    print(f"  frame {len(frames)}: {label}")
 
 
 def check(label, ok, detail=""):
@@ -69,6 +81,8 @@ with tempfile.TemporaryDirectory() as tmp:
     t0 = time.time()
     print("Kernel (build/asm-llm-os.elf) booting under QEMU ...")
     pos = k.wait_for(r"asm-llm> ", 0, 600).end()
+    time.sleep(1)
+    frame(k, tmp, "boot: banner and asm-llm> prompt")
 
     k.send(f"/{CMD}")
     m = k.wait_for(rf"\[{CMD}\] usage: /{CMD} WHAT.*?asm-llm> ", pos, 120)
@@ -76,9 +90,21 @@ with tempfile.TemporaryDirectory() as tmp:
           "PROMPT_TOKENS" not in k.text()[pos:m.end()] and "new chat" not in k.text()[pos:m.end()])
     pos = m.end()
 
-    k.send(f"/{CMD} " + REQUEST)
+    k.ser.sendall(f"/{CMD} {REQUEST}".encode())                       # typed, ENTER after the frame
+    time.sleep(2)
+    frame(k, tmp, f"typed /{CMD} {REQUEST}")
+    k.ser.sendall(b"\r")
     t1 = time.time()
     gens = []
+    # frames of the first reply streaming: when the program starts, and near its end
+    first = "PANEL" if APP else "REPEAT|FD"
+    m = k.wait_for(rf"({first})|GEN_TOKENS:", pos, 4 * 3600)      # whichever comes first
+    if m.group(1):
+        frame(k, tmp, "the model writes the program (streamed as it decodes)")
+        m = k.wait_for(r"(\nON |\])|GEN_TOKENS:", m.end(), 4 * 3600)
+        if m.group(1):
+            time.sleep(20)
+            frame(k, tmp, "...and finishes it")
     for i, a in enumerate(ref):
         m = k.wait_for(r"PROMPT_TOKENS:([0-9,]+).*?GEN_TOKENS:([0-9,]*)", pos, 4 * 3600)
         gens.append((m.group(1), m.group(2)))
@@ -90,8 +116,10 @@ with tempfile.TemporaryDirectory() as tmp:
     if want is not None:
         m = k.wait_for(rf"\[{CMD}\] {VERB} it \(ESC returns\)", pos, 600)
         time.sleep(3)
+        frame(k, tmp, "Glyph draws it" if not APP else "Glyph runs the app")
         if APP:
             k.keys("1", "2", "ret")                                    # use it: type into the first control
+            frame(k, tmp, "typed 12 and ENTER into the app")
         k.shot(SHOT1)
         k.keys("esc")
         m2 = k.wait_for(rf"\[{CMD}\] program:\r?\n(.*?)\[{CMD}\] (done|the program stopped).*?"
@@ -99,6 +127,7 @@ with tempfile.TemporaryDirectory() as tmp:
         got = m2.group(1).replace("\r\n", "\n")
         check(f"/{CMD} ran the program Linux extracted, ESC returned", got == want, repr(got))
         k.shot(SHOT2)
+        frame(k, tmp, "ESC: the program, and back at asm-llm>")
     else:
         m2 = k.wait_for(rf"\[{CMD}\] back to asm-llm \(new chat\).*?asm-llm> ", pos, 600)
         check(f"/{CMD} gave up as Linux did (no working program)", f"[{CMD}] {VERB} it" not in k.text()[pos:m2.end()])
@@ -118,6 +147,12 @@ with tempfile.TemporaryDirectory() as tmp:
         f.write(transcript.replace("\r\n", "\n"))
     k.quit()
     print(f"  total {time.time() - t0:.0f} s")
+    gif = os.path.join(OUT, f"inference-{CMD}.gif")
+    cmd = ["convert", "-loop", "0"]
+    for i, f in enumerate(frames):
+        cmd += ["-delay", "500" if i == len(frames) - 1 else "220", f]
+    subprocess.run(cmd + ["-layers", "Optimize", gif], check=True)
+    print(f"  wrote {gif} ({len(frames)} frames)")
 
 print("--- serial console (excerpt) ---")
 print(transcript[-2500:])
