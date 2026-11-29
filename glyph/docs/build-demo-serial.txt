@@ -1,0 +1,20 @@
+
+==============================================================================
+  asm-llm OS v2.0 | Bare-Metal Qwen3-0.6B in 100% Pure x86-64 Assembly
+==============================================================================
+  CPU   : QEMU TCG CPU version 2.5+ (AVX2+FMA, 2104 MHz)
+  SMP   : 4/4 x86-64 cores online (APIC INIT-SIPI-SIPI, lock-free)
+  RAM   : 3071 MiB | Arena: 449 MiB | Boot: 242.96 ms
+  Model : Qwen3-0.6B Q8_0 (1753 MiB @ 0x0037B000, 28L, ctx=2048)
+==============================================================================
+Glyph: say what to build. ESC leaves an app.
+
+build> a tip calculator
+<tool_call>
+{"name": "run", "arguments": {"program": "SCREEN 30 7\nSET tip 0\nPANEL w 0 0 30 7 \"Tip\"\nFIELD f1 2 2 6 \"Amount\"\nFIELD f2 2 4 6 \"Tip Rate\"\nBUTTON b1 12 2 \"Tip\" go\nLABEL out 12 4 :tip\nON go [SET tip (NUMBER :f1) * (NUMBER :f2) / 100]"}}
+</tool_call>
+[asm-llm-os] prefill: 455 tok in 8177773.87 ms (0.06 tok/s)
+[asm-llm-os] decode : 124 tok in 2797527.80 ms (0.04 tok/s, cores=4) ctx=581/2048
+[build] running it (ESC returns)
+
+build> 

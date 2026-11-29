@@ -133,10 +133,10 @@ hardware it takes seconds.
 | ![](screenshots/release/build-4.png) | ![](screenshots/release/build-5.png) | ![](screenshots/release/build-6.png) |
 
 Animated: [inference-build.gif](screenshots/release/inference-build.gif).
-These screens come from the verification run, which prints the prompt's token
-ids on the console (hence the numbers in the third screen). The boot banner's
-"Qwen3-0.6B" is a fixed string in the fork's kernel; the model loaded is
-Qwen3-1.7B (1753 MiB, 28 layers).
+This is the clean recording (`tests/qemu_build.py --demo`, 11,050 s under
+emulation); the verification run, which also prints every token id, passed
+separately (§6). The boot banner's "Qwen3-0.6B" is a fixed string in the
+fork's kernel; the model loaded is Qwen3-1.7B (1753 MiB, 28 layers).
 
 The model's whole reply, as it streamed:
 
