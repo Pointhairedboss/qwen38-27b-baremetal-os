@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The build loop at boot, end to end under QEMU, against the Linux build.
 
-  python3 -I glyph/tests/qemu_build.py [MODEL.asmbin] [REQUEST] [OUTDIR]
+  python3 -I glyph/tests/qemu_build.py [--demo] [MODEL.asmbin] [REQUEST] [OUTDIR]
   (run from the repository root after `make os inference` and `make -C glyph`)
 
 1. Linux reference: `glyph build --headless --print-tokens` (build/asm-llm,
@@ -16,6 +16,9 @@
 Screenshots and OUTDIR/inference-build.gif (boot, request, the model writing
 the tool call, the app, the app in use, back at build>) go to OUTDIR
 (default glyph/docs/screenshots); the COM1 transcript to glyph/docs/build-serial.txt.
+
+--demo boots with build=1 only (no token ids on the screen) and records the
+same screens without comparing tokens: the clean recording for the docs.
 """
 import os
 import re
@@ -27,9 +30,13 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qemu_kernel import Kernel  # noqa: E402
 
-MODEL = sys.argv[1] if len(sys.argv) > 1 else "models/qwen3-1.7b-q8_0.asmbin"
-REQUEST = sys.argv[2] if len(sys.argv) > 2 else "a tip calculator"
-OUT = sys.argv[3] if len(sys.argv) > 3 else "glyph/docs/screenshots"
+ARGS = sys.argv[1:]
+DEMO = ARGS[:1] == ["--demo"]
+if DEMO:
+    ARGS = ARGS[1:]
+MODEL = ARGS[0] if ARGS else "models/qwen3-1.7b-q8_0.asmbin"
+REQUEST = ARGS[1] if len(ARGS) > 1 else "a tip calculator"
+OUT = ARGS[2] if len(ARGS) > 2 else "glyph/docs/screenshots"
 SMP = os.cpu_count() or 4
 failures = 0
 frames = []
@@ -58,7 +65,7 @@ print(r.stdout)
 print(f"  {len(turns)} turn(s); the app {'ran' if ran else 'did not run'}")
 
 with tempfile.TemporaryDirectory() as tmp:
-    k = Kernel(tmp, "print_tokens=1 build=1", MODEL, SMP, OUT)
+    k = Kernel(tmp, "build=1" if DEMO else "print_tokens=1 build=1", MODEL, SMP, OUT)
     t0 = time.time()
     pos = k.wait_for(r"build> ", 0, 900).end()
     check("boots into the build loop", "say what to build" in k.text())
@@ -73,6 +80,10 @@ with tempfile.TemporaryDirectory() as tmp:
         k.wait_for(r"\\nON |GEN_TOKENS:", m.end(), 6 * 3600)
         frame(k, tmp, "the model writes the tool call (streamed as it decodes)")
     for i, (ptoks, gtoks) in enumerate(turns):
+        if DEMO:                                                # no token ids printed: wait for the turn's end
+            m = k.wait_for(r"</tool_call>|\[build\]", pos, 6 * 3600)
+            pos = m.end()
+            continue
         m = k.wait_for(r"PROMPT_TOKENS:([0-9,]+).*?GEN_TOKENS:([0-9,]*)", pos, 6 * 3600)
         print(f"  turn {i + 1} after {time.time() - t0:.0f} s")
         check(f"turn {i + 1}: prompt tokens identical to Linux", m.group(1) == ptoks)
@@ -89,12 +100,13 @@ with tempfile.TemporaryDirectory() as tmp:
         k.keys("esc")
         pos = m.end()
     m = k.wait_for(r"build> ", pos, 600)
-    check("back at build> after the request", "PROMPT_TOKENS" not in k.text()[pos:m.start()],
-          f"{len(turns)} turn(s), as on Linux")
+    if not DEMO:
+        check("back at build> after the request", "PROMPT_TOKENS" not in k.text()[pos:m.start()],
+              f"{len(turns)} turn(s), as on Linux")
     time.sleep(1)
     frame(k, tmp, "ESC: back at build>")
     k.shot("vm-20-build-after")
-    with open(os.path.join(OUT, "..", "build-serial.txt"), "w") as f:
+    with open(os.path.join(OUT, "..", "build-demo-serial.txt" if DEMO else "build-serial.txt"), "w") as f:
         f.write(k.text().replace("\r\n", "\n"))
     k.quit()
     print(f"  total {time.time() - t0:.0f} s")
