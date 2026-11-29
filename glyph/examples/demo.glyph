@@ -10,8 +10,12 @@
 ; conditionals (the counter never goes below zero), and LOGO procedures with
 ; inputs redrawing turtle art in response to input. See turing.glyph for a
 ; full Turing machine.
+;
+; DOTS: the turtle draws half-cell dots (▀ ▄ █), so the emblem is smooth and
+; keeps its proportions; turtle y runs 0..39 (two dots per row).
 
 SCREEN 64 20
+DOTS
 
 ; ---- state ------------------------------------------------------------------
 SET count 0
@@ -48,12 +52,12 @@ LABEL help 2 18 "TAB focus  ENTER/SPACE press  type in the field  ESC quit"
 ; ---- turtle art ------------------------------------------------------------------
 TO petal :size REPEAT 3 [FD :size RT 120] END
 TO emblem :size REPEAT 6 [petal :size RT 60] END
-; Clear the canvas, move to the centre of the art panel, draw at :angle.
+; Clear the canvas, move to the centre of the art panel (in dots), draw at :angle.
 TO redraw
   CLEARSCREEN
-  PU SETXY 47 8 PD
+  PU SETXY 47 17 PD
   RT :angle
-  COLOR 11 0 emblem 4 COLOR 7 0
+  COLOR 11 0 emblem 10 COLOR 7 0
 END
 
 ; ---- handlers ------------------------------------------------------------------
